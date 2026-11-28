@@ -1,0 +1,24 @@
+agathe-FeeClassPosting-name = { $name }
+agathe-FeeClassPosting-description = Erlöskonto einer Beitragsklasse
+agathe-FeeRun-name = Beitragslauf { $year }
+agathe-FeeRun-description = Jährlicher Beitragslauf
+agathe-FeeRun-status-planned = Geplant
+agathe-FeeRun-status-booked = Gebucht
+
+agathe-feeRuns--label-_name = Beitragsläufe
+agathe-feeRuns--label-year = Jahr
+agathe-feeRuns--label-postingDate = Buchungsdatum
+agathe-feeRuns--label-reminderDate = Erinnerung
+agathe-feeRuns--label-status = Status
+agathe-feeRuns--label-entryCount = Buchungssätze
+agathe-feeRuns--label-receivablesAccount = Forderungskonto
+agathe-feeRuns--label-entries = Buchungssätze
+agathe-feeRuns--label-documentNumber = Beleg
+agathe-feeRuns--label-_none = Ohne Wert
+
+agathe-feeClasses--label-_name = Beitragsklassen und Erlöskonten
+agathe-feeClasses--label-name = Name
+agathe-feeClasses--label-annualFee = Jahresbeitrag
+agathe-feeClasses--label-active = Aktiv
+agathe-feeClasses--label-revenueAccount = Erlöskonto
+agathe-feeClasses--label-number = Nummer

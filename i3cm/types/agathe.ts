@@ -1,0 +1,29 @@
+import { ns, imprintsOn, indexed, Ref, Enum, LocalDate, Int } from "@i3cm/lib";
+import { FeeClass } from "@i3cm/members";
+import { Account, JournalEntry } from "@i3cm/accounting";
+
+/**
+ * The booking part of a fee class: the revenue account its fees are credited to. Every fee class
+ * carries this part, also those that existed before this module was activated.
+ */
+@ns("agathe") @imprintsOn(FeeClass)
+export class FeeClassPosting {
+  revenueAccount?: Ref<Account, "feeClasses">;
+}
+
+/**
+ * A fee run for one year: books the annual fees of all memberships active in that year as draft
+ * journal entries, one per membership, debiting the receivables account and crediting the revenue
+ * account of the membership's fee class.
+ */
+@ns("agathe")
+export class FeeRun {
+  @indexed year!: Int;
+  /** Posting date of the entries. */
+  @indexed postingDate!: LocalDate;
+  /** When the treasurer is reminded with a task. */
+  @indexed reminderDate!: LocalDate;
+  receivablesAccount!: Ref<Account, "feeRuns">;
+  @indexed status!: Enum<"planned" | "booked">;
+  entries!: Ref<JournalEntry, "feeRun">[];
+}
