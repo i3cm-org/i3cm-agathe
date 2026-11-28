@@ -1,4 +1,4 @@
-import { ns, imprintsOn, indexed, Ref, Enum, LocalDate, Int } from "@i3cm/lib";
+import { ns, requires, imprintsOn, indexed, Ref, Enum, LocalDate, Int } from "@i3cm/lib";
 import { FeeClass } from "@i3cm/members";
 import { Account, JournalEntry } from "@i3cm/accounting";
 
@@ -6,7 +6,7 @@ import { Account, JournalEntry } from "@i3cm/accounting";
  * The booking part of a fee class: the revenue account its fees are credited to. Every fee class
  * carries this part, also those that existed before this module was activated.
  */
-@ns("agathe") @imprintsOn(FeeClass)
+@ns("agathe") @requires(FeeClass) @imprintsOn(FeeClass)
 export class FeeClassPosting {
   revenueAccount?: Ref<Account, "feeClasses">;
 }

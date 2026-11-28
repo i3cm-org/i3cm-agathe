@@ -5,12 +5,12 @@ association. It builds on the modules `members` and `accounting`: fee classes po
 to revenue accounts, and a fee run turns the active memberships of a year into
 journal entries. A schedule reminds the treasurer beforehand with a task.
 
-The package is signed with its own key rather than the i3cm-org key. It shows that
-anyone can build their own module and install it, once the operator has registered
-that key.
+The package is meant to be signed with its own key rather than the i3cm-org key, to
+show that anyone can build their own module and install it once the operator has
+registered that key. Until then it is installed unsigned on development instances.
 
-This repository will hold the declarative part of the module (types, aspects, views,
-texts) and, later, its code (`ops/`, a WebAssembly component).
+This repository holds the declarative part of the module (types, aspects, views,
+texts); its code (`ops/`, a WebAssembly component) follows.
 
 ## Layout
 
