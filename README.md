@@ -33,7 +33,7 @@ Requires `base`, `members`, `accounting` and `tasks`.
 | Type | Attributes | References (opposite end) |
 |---|---|---|
 | `agathe:FeeClassPosting` | — | `revenueAccount?` → `accounting:Account` (`feeClasses`) |
-| `agathe:FeeRun` | `year` (Int, indexed), `postingDate` (LocalDate, indexed), `reminderDate` (LocalDate, indexed), `status` (`planned`, `booked`; indexed) | `receivablesAccount` → `accounting:Account` (`feeRuns`), `entries` → `accounting:JournalEntry[]` (`feeRun`) |
+| `agathe:FeeRun` | `year` (Int, indexed), `postingDate` (LocalDate, indexed), `reminderDate` (LocalDate, indexed), `status` (`planned`, `booked`; indexed), `bookingText?` (string) | `receivablesAccount` → `accounting:Account` (`feeRuns`), `entries` → `accounting:JournalEntry[]` (`feeRun`) |
 
 - `FeeClassPosting` is the booking part of a fee class: the revenue account its fees
   are credited to. It requires `members:FeeClass` and is imprinted on it, so every fee
@@ -41,7 +41,8 @@ Requires `base`, `members`, `accounting` and `tasks`.
   with the fee class in the room `members`.
 - A `FeeRun` stands for one year and lives in the room `agathe`. `postingDate` is the
   posting date of its entries, `reminderDate` the day from which its creator is
-  reminded with a task.
+  reminded with a task. `bookingText` is the text of its entries before year and member
+  number, in the association's language; "Membership fee" if it is empty.
 
 Named filters: `@planned` (fee runs with `status = 'planned'`) and `@unassigned` (fee
 classes without a revenue account, `revenueAccount.empty()`).
@@ -73,7 +74,8 @@ run" on a fee run, books a planned fee run in one order:
   credit on the revenue account of the fee class.
 - The entry gets the run's posting date as document date and posting date, the document
   number `FEE-<year>-<member number>` and the text
-  `Membership fee <year> <member number>`. If the member cannot be read or is not a
+  `<bookingText> <year> <member number>`, with `Membership fee` in place of an empty
+  booking text. If the member cannot be read or is not a
   `members:Member`, the ID of the membership stands in place of the member number. It is linked to the fiscal year of that year and to the run (`entries`), and
   created in the room of the receivables account.
 - The entry is due on the run's posting date (`dueDate`), and its service period is the
@@ -83,8 +85,9 @@ run" on a fee run, books a planned fee run in one order:
 - Memberships whose fee class has an annual fee of zero are skipped.
 - The run's status becomes `booked`. A run is booked once.
 
-The answer is `{ "id", "booked", "skipped", "entries" }`: the number of entries booked,
-the number of memberships skipped for a zero fee, and the IDs of the entries.
+The answer is `{ "id", "booked", "skipped", "withoutDebtor", "entries" }`: the number
+of entries booked, the number of memberships skipped for a zero fee, the number of
+entries booked without a debtor link, and the IDs of the entries.
 
 Nothing is written before all memberships are read, and everything is written in one
 order, so a run is booked completely or not at all. The order also fails if the run was
@@ -106,7 +109,10 @@ is marked for open items (`openItems`), `accounting` creates the open item of th
 due on the entry's `dueDate` and with its debtor. Its operation `invoiceData` then
 answers the data of an invoice for the fee; it needs the debtor, an issuer, and a VAT
 category on the revenue account. Which VAT category applies to membership fees is the
-tenant's decision.
+tenant's decision. A fee entry has no VAT line: receivable and revenue are the same
+amount. `invoiceData` adds the VAT of the category and rate to the revenue and compares
+the sum with the receivable, so with a revenue account of category `S` it answers
+`accounting.invoice_mismatch` for a fee entry.
 
 ### Reminder
 
@@ -134,7 +140,7 @@ Errors of the module carry `error_id`, `description`, `hint`, `params` and an HT
 
 | View | Shows |
 |---|---|
-| `feeRuns` ("Fee runs") | fee runs grouped by year, with year, posting date, reminder date, status and number of entries; the receivables account and the entries (document number, status) in tabs |
+| `feeRuns` ("Fee runs") | fee runs grouped by year, with year, posting date, reminder date, status, booking text and number of entries; the receivables account and the entries (document number, status) in tabs |
 | `feeClasses` ("Fee classes and revenue accounts") | fee classes with name, annual fee and active flag; the revenue account (number, name) in a tab |
 | `unassigned` ("Fee classes without revenue account") | fee classes matching `@unassigned`; a fee run stops on those used by a membership active in its year |
 
