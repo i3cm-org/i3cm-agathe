@@ -22,3 +22,10 @@ agathe-feeClasses--label-annualFee = Annual fee
 agathe-feeClasses--label-active = Active
 agathe-feeClasses--label-revenueAccount = Revenue account
 agathe-feeClasses--label-number = Number
+
+agathe-feeRuns--label-runAction = Book fee run
+
+agathe-unassigned--label-_name = Fee classes without revenue account
+agathe-unassigned--label-name = Name
+agathe-unassigned--label-annualFee = Annual fee
+agathe-unassigned--label-active = Active

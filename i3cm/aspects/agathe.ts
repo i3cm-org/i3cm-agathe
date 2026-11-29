@@ -15,6 +15,14 @@ export const feeRuns = aspect("feeRuns", {
   },
 });
 
+/** Fee classes without a revenue account: a fee run stops on them. */
+export const unassigned = aspect("unassigned", {
+  entry: { type: "agathe:FeeClassPosting", where: "@unassigned" },
+  nodes: {
+    "agathe:FeeClassPosting": { attributes: { name: "name", annualFee: "annualFee", active: "active" } },
+  },
+});
+
 /** Fee classes with their revenue account. */
 export const feeClasses = aspect("feeClasses", {
   entry: { type: "agathe:FeeClassPosting" },

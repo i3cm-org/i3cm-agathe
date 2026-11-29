@@ -22,3 +22,10 @@ agathe-feeClasses--label-annualFee = Jahresbeitrag
 agathe-feeClasses--label-active = Aktiv
 agathe-feeClasses--label-revenueAccount = Erlöskonto
 agathe-feeClasses--label-number = Nummer
+
+agathe-feeRuns--label-runAction = Beitragslauf buchen
+
+agathe-unassigned--label-_name = Beitragsklassen ohne Erlöskonto
+agathe-unassigned--label-name = Name
+agathe-unassigned--label-annualFee = Jahresbeitrag
+agathe-unassigned--label-active = Aktiv

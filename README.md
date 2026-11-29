@@ -9,8 +9,25 @@ The package is meant to be signed with its own key rather than the i3cm-org key,
 show that anyone can build their own module and install it once the operator has
 registered that key. Until then it is installed unsigned on development instances.
 
-This repository holds the declarative part of the module (types, aspects, views,
-texts); its code (`ops/`, a WebAssembly component) follows.
+## Fee run and reminder
+
+- The operation `run` (button "Book fee run") books a planned fee run in one order:
+  one draft journal entry per membership active in the run's year, debiting the
+  receivables account and crediting the revenue account of the fee class. Fee
+  classes with an annual fee of zero are skipped. A fee class without a revenue
+  account stops the run before anything is written (`agathe.no_revenue_account`);
+  the view "Fee classes without revenue account" lists them. A run is booked once
+  (`agathe.already_booked`).
+- The daily schedule `remind` runs as the module's account. For each planned fee run
+  whose reminder date has come, it creates one task (`origin` `agathe:remind`),
+  assigned to whoever created the run, due on the posting date.
+
+## Build
+
+```sh
+cd ops && cargo test -p agathe-logic
+cargo build --release --target wasm32-wasip2 -p agathe-ops
+```
 
 ## Layout
 
@@ -19,7 +36,7 @@ texts); its code (`ops/`, a WebAssembly component) follows.
 - `i3cm/aspects/` — aspects
 - `i3cm/i18n/{de,en}.ftl` — texts
 - `i3cm/ui/<namespace>.html` — UI templates
-- `ops/` — module code (later)
+- `ops/` — module code: `logic/` (testable without the kernel), `component/` (WebAssembly component), `wit/`
 
 ## License
 

@@ -1,0 +1,250 @@
+//! Operations of the agathe module, written against a small `Host` trait so that they can be
+//! tested without the kernel. The component (`agathe-ops`) implements `Host` on the kernel's
+//! connection.
+//!
+//! A fee run books the annual fee of every membership active in its year as a draft journal entry
+//! (debit receivables, credit the revenue account of the fee class), all in one order. The schedule
+//! `remind` creates one task per planned fee run whose reminder date has come.
+
+use serde_json::{Map, Value, json};
+use std::collections::HashMap;
+
+pub const RUN: &str = "agathe:FeeRun";
+pub const POSTING: &str = "agathe:FeeClassPosting";
+pub const MEMBERSHIP: &str = "members:Membership";
+pub const MEMBER: &str = "members:Member";
+pub const FEE_CLASS: &str = "members:FeeClass";
+pub const ENTRY: &str = "accounting:JournalEntry";
+pub const LINE: &str = "accounting:JournalLine";
+pub const YEAR: &str = "accounting:FiscalYear";
+pub const TASK: &str = "tasks:Task";
+
+/// Marks the reminder tasks of this module in `origin`.
+pub const REMIND_ORIGIN: &str = "agathe:remind";
+
+/// Most fee runs one run of `remind` handles; the rest follows the next day.
+pub const REMIND_BUDGET: usize = 100;
+
+/// What the operations need from the kernel. Every call is checked against the rights of the
+/// handle's identity.
+pub trait Host {
+    /// One object as the kernel's object view: `room`, `created_by`, `parts`, `references`,
+    /// `referencesTruncated` and `_version`.
+    fn get(&self, id: &str) -> Result<Value, String>;
+    /// `{"where", "after"?, "limit"?}` on a type; answers `{"items": [...], "next": id | null}`.
+    fn query(&self, t: &str, filter: &Value) -> Result<Value, String>;
+    /// IDs at a reference end, from `offset`, at most `limit`.
+    fn ends(&self, id: &str, end: &str, offset: u32, limit: u32) -> Result<Vec<String>, String>;
+    /// Apply operations in the open order (`[ops]` or `{"ops", "expectVersions"}`); returns
+    /// `{local name: id}`.
+    fn order(&self, ops: &Value) -> Result<Value, String>;
+}
+
+/// A module error as the kernel expects it.
+pub fn error(id: &str, status: u16, description: &str, hint: &str, params: Value) -> String {
+    json!({ "error_id": id, "status": status, "description": description, "hint": hint, "params": params }).to_string()
+}
+
+fn part<'a>(view: &'a Value, t: &str) -> Option<&'a Map<String, Value>> {
+    view["parts"].as_array()?.iter().find(|p| p["type"] == t)?["attributes"].as_object()
+}
+
+fn first_end(view: &Value, end: &str) -> Option<String> {
+    view["references"][end].as_array()?.first()?.as_str().map(String::from)
+}
+
+fn all_ends(host: &dyn Host, id: &str, end: &str) -> Result<Vec<String>, String> {
+    let mut out = vec![];
+    loop {
+        let page = host.ends(id, end, out.len() as u32, 500)?;
+        let n = page.len();
+        out.extend(page);
+        if n < 500 {
+            return Ok(out);
+        }
+    }
+}
+
+/// All IDs of objects of a type matching `where`, page by page, at most `budget`.
+fn query_ids(host: &dyn Host, t: &str, filter: &str, budget: usize) -> Result<Vec<String>, String> {
+    let mut out = vec![];
+    let mut after = Value::Null;
+    loop {
+        let mut q = json!({ "where": filter, "limit": 100 });
+        if !after.is_null() {
+            q["after"] = after.clone();
+        }
+        let page = host.query(t, &q)?;
+        for item in page["items"].as_array().into_iter().flatten() {
+            if let Some(id) = item["id"].as_str() {
+                out.push(id.to_string());
+            }
+        }
+        after = page["next"].clone();
+        if after.is_null() || out.len() >= budget {
+            out.truncate(budget);
+            return Ok(out);
+        }
+    }
+}
+
+fn internal(what: &str) -> String {
+    error("agathe.internal", 500, what, "Report this to the operator.", json!({}))
+}
+
+fn param<'a>(params: &'a Value, key: &str) -> Option<&'a str> {
+    params[key].as_str().filter(|s| !s.is_empty())
+}
+
+/// A fee class as the run needs it.
+#[derive(Debug, Clone)]
+struct Fee {
+    amount: Value,
+    revenue: String,
+    zero: bool,
+}
+
+fn is_zero(money: &Value) -> bool {
+    let a = match &money["amount"] {
+        Value::String(s) => s.clone(),
+        Value::Number(n) => n.to_string(),
+        _ => return false,
+    };
+    a.trim_start_matches(['-', '+']).chars().all(|c| c == '0' || c == '.')
+}
+
+fn fee_of(host: &dyn Host, class: &str) -> Result<Fee, String> {
+    let view = host.get(class)?;
+    let f = part(&view, FEE_CLASS).ok_or_else(|| internal("a membership points to an object that is not a fee class"))?;
+    let name = f.get("name").cloned().unwrap_or(Value::Null);
+    let Some(revenue) = first_end(&view, "revenueAccount") else {
+        return Err(error(
+            "agathe.no_revenue_account",
+            422,
+            "a fee class of the run has no revenue account",
+            "Assign a revenue account to the fee class in the view of fee classes, then start the run again.",
+            json!({ "feeClass": class, "name": name }),
+        ));
+    };
+    let amount = f.get("annualFee").cloned().ok_or_else(|| internal("a fee class has no annual fee"))?;
+    let zero = is_zero(&amount);
+    Ok(Fee { amount, revenue, zero })
+}
+
+/// Operation `run` (`{"id"}` of a fee run): books the run in one order.
+pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
+    let Some(id) = param(params, "id") else {
+        return Err(error("agathe.missing_id", 400, "the operation needs the fee run's id", "Pass {\"id\": \"<fee run>\"}.", json!({})));
+    };
+    let view = host.get(id)?;
+    let Some(r) = part(&view, RUN) else {
+        return Err(error("agathe.not_a_fee_run", 404, "the object is not a fee run", "Pass the ID of an agathe:FeeRun.", json!({ "id": id })));
+    };
+    if r.get("status").and_then(Value::as_str) != Some("planned") {
+        return Err(error("agathe.already_booked", 409, "the fee run is already booked", "Plan a new fee run for another booking.", json!({ "id": id })));
+    }
+    let year = r.get("year").and_then(Value::as_i64).ok_or_else(|| internal("the fee run has no year"))?;
+    let posting = r.get("postingDate").and_then(Value::as_str).ok_or_else(|| internal("the fee run has no posting date"))?.to_string();
+    let receivables = first_end(&view, "receivablesAccount").ok_or_else(|| internal("the fee run has no receivables account"))?;
+    // entries are created where the receivables account lies: the accounting room
+    let room = host.get(&receivables)?["room"].as_str().map(String::from).ok_or_else(|| internal("the receivables account has no room"))?;
+
+    let years = query_ids(host, YEAR, &format!("year = {year}"), 1)?;
+    let Some(fiscal_year) = years.first() else {
+        return Err(error(
+            "agathe.no_fiscal_year",
+            422,
+            "there is no fiscal year for the fee run's year",
+            "Create the fiscal year in accounting first.",
+            json!({ "id": id, "year": year }),
+        ));
+    };
+
+    let filter = format!("entryDate <= '{year}-12-31' and (exitDate.empty() or exitDate >= '{year}-01-01')");
+    let memberships = query_ids(host, MEMBERSHIP, &filter, usize::MAX)?;
+
+    let mut fees: HashMap<String, Fee> = HashMap::new();
+    let mut ops = vec![];
+    let mut skipped = 0;
+    let mut booked = 0;
+    for (i, m) in memberships.iter().enumerate() {
+        let mview = host.get(m)?;
+        let Some(class) = first_end(&mview, "feeClass") else { continue };
+        let fee = match fees.get(&class) {
+            Some(f) => f.clone(),
+            None => {
+                let f = fee_of(host, &class)?;
+                fees.insert(class.clone(), f.clone());
+                f
+            }
+        };
+        if fee.zero {
+            skipped += 1;
+            continue;
+        }
+        let number = first_end(&mview, "member")
+            .and_then(|member| host.get(&member).ok())
+            .and_then(|v| part(&v, MEMBER).and_then(|p| p.get("memberNumber")).and_then(Value::as_str).map(String::from))
+            .unwrap_or_else(|| m.clone());
+        let (e, d, c) = (format!("e{i}"), format!("d{i}"), format!("c{i}"));
+        ops.push(json!({ "op": "create", "ref": e, "room": room, "types": { ENTRY: {
+            "documentDate": posting, "postingDate": posting, "documentNumber": format!("FEE-{year}-{number}"),
+            "text": format!("Membership fee {year} {number}"), "status": "draft" } } }));
+        ops.push(json!({ "op": "link", "reference": "accounting:JournalEntry.fiscalYear", "from": e, "to": fiscal_year }));
+        for (line, side, account) in [(&d, "debit", &receivables), (&c, "credit", &fee.revenue)] {
+            ops.push(json!({ "op": "create", "ref": line, "room": room, "types": { LINE: { "side": side, "amount": fee.amount } } }));
+            ops.push(json!({ "op": "link", "reference": "accounting:JournalLine.entry", "from": line, "to": e }));
+            ops.push(json!({ "op": "link", "reference": "accounting:JournalLine.account", "from": line, "to": account }));
+        }
+        ops.push(json!({ "op": "link", "reference": "agathe:FeeRun.entries", "from": id, "to": e }));
+        booked += 1;
+    }
+    ops.push(json!({ "op": "update", "id": id, "types": { RUN: { "status": "booked" } } }));
+    let created = host.order(&json!({ "ops": ops, "expectVersions": { id: view["_version"] } }))?;
+    let entries: Vec<Value> = (0..memberships.len()).filter_map(|i| created.get(format!("e{i}")).cloned()).collect();
+    Ok(json!({ "id": id, "booked": booked, "skipped": skipped, "entries": entries }))
+}
+
+/// Does the fee run already have a reminder task of this module?
+fn has_reminder(host: &dyn Host, run: &str) -> Result<bool, String> {
+    for task in all_ends(host, run, "relatedTasks")? {
+        let Ok(view) = host.get(&task) else { continue };
+        if part(&view, TASK).and_then(|t| t.get("origin")).and_then(Value::as_str) == Some(REMIND_ORIGIN) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Schedule `remind` (daily, as the module's account `agathe:system`): one task per planned fee run
+/// whose reminder date has come, assigned to whoever created the run.
+pub fn remind(host: &dyn Host) -> Result<Value, String> {
+    let mut ops = vec![];
+    let mut reminded = vec![];
+    for (i, id) in query_ids(host, RUN, "status = 'planned' and reminderDate <= today()", REMIND_BUDGET)?.iter().enumerate() {
+        if has_reminder(host, id)? {
+            continue;
+        }
+        let view = host.get(id)?;
+        let Some(r) = part(&view, RUN) else { continue };
+        let year = r.get("year").cloned().unwrap_or(Value::Null);
+        let mut task = json!({ "subject": format!("Book fee run {year}"), "status": "open", "origin": REMIND_ORIGIN });
+        if let Some(date) = r.get("postingDate").and_then(Value::as_str) {
+            task["due"] = json!(format!("{date}T00:00:00Z"));
+        }
+        let t = format!("t{i}");
+        ops.push(json!({ "op": "create", "ref": t, "room": "agathe", "types": { TASK: task } }));
+        ops.push(json!({ "op": "link", "reference": "tasks:Task.concerns", "from": t, "to": id }));
+        if let Some(creator) = view["created_by"].as_str() {
+            ops.push(json!({ "op": "link", "reference": "tasks:Task.assignees", "from": t, "to": creator }));
+        }
+        reminded.push(json!(id));
+    }
+    if !ops.is_empty() {
+        host.order(&Value::Array(ops))?;
+    }
+    Ok(json!({ "reminded": reminded }))
+}
+
+#[cfg(test)]
+mod tests;

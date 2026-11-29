@@ -1,0 +1,10 @@
+[package]
+name = "agathe-logic"
+description = "Fee runs and fee run reminders of the agathe module, free of host bindings"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json = "1"

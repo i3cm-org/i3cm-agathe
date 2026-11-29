@@ -1,4 +1,4 @@
-import type { ProfileDef, FilterDef } from "@i3cm/lib";
+import type { ProfileDef, FilterDef, OperationDef, ScheduleDef, CarrierDef } from "@i3cm/lib";
 
 /** Customizing module of the association "Agathe": links membership fees to accounting. */
 export const module = { name: "agathe", requires: ["base", "members", "accounting", "tasks"] };
@@ -9,7 +9,18 @@ export const profiles: ProfileDef[] = [
     { sign: "+", art: ["read", "write", "create", "delete"], types: ["agathe:FeeRun"], room: "agathe" },
     { sign: "+", art: ["read", "write"], types: ["agathe:FeeClassPosting"], room: "members" },
     { sign: "+", art: ["place", "remove"], types: ["agathe:FeeRun"], room: "agathe" } ] },
+  /** Only for the module's account: creates the reminder tasks of planned fee runs. */
+  { name: "system", includes: ["tasks:worker"],
+    selfService: "the module's account assigns each reminder task to whoever created the fee run; it reaches no other task",
+    rights: [
+    { sign: "+", art: ["read"], types: ["agathe:FeeRun"], room: "agathe" },
+    { sign: "+", art: ["read"], types: ["base:Carrier"], room: "root" } ] },
 ];
+/** The module's own account: runs the reminder schedule. */
+export const carriers: CarrierDef[] = [ { name: "system", profiles: ["system"] } ];
+/** `run` books a fee run; `remind` creates a task for each planned fee run whose reminder date has come. */
+export const operations: OperationDef[] = [ { name: "run" }, { name: "remind" } ];
+export const schedules: ScheduleDef[] = [ { op: "remind", rrule: "FREQ=DAILY" } ];
 export const filters: Record<string, FilterDef> = {
   planned: { type: "agathe:FeeRun", where: "status = 'planned'" },
   /** Fee classes without a revenue account: a fee run would stop on them. */
