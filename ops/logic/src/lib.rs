@@ -148,6 +148,7 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
         return Err(error("agathe.already_booked", 409, "the fee run is already booked", "Plan a new fee run for another booking.", json!({ "id": id })));
     }
     let year = r.get("year").and_then(Value::as_i64).ok_or_else(|| internal("the fee run has no year"))?;
+    let label = r.get("bookingText").and_then(Value::as_str).map(str::trim).filter(|t| !t.is_empty()).unwrap_or("Membership fee").to_string();
     let posting = r.get("postingDate").and_then(Value::as_str).ok_or_else(|| internal("the fee run has no posting date"))?.to_string();
     let receivables = first_end(&view, "receivablesAccount").ok_or_else(|| internal("the fee run has no receivables account"))?;
     // entries are created where the receivables account lies: the accounting room
@@ -171,6 +172,7 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
     let mut ops = vec![];
     let mut skipped = 0;
     let mut booked = 0;
+    let mut without_debtor = 0;
     for (i, m) in memberships.iter().enumerate() {
         let mview = host.get(m)?;
         let Some(class) = first_end(&mview, "feeClass") else { continue };
@@ -197,11 +199,12 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
         let (e, d, c) = (format!("e{i}"), format!("d{i}"), format!("c{i}"));
         ops.push(json!({ "op": "create", "ref": e, "room": room, "types": { ENTRY: {
             "documentDate": posting, "postingDate": posting, "documentNumber": format!("FEE-{year}-{number}"),
-            "text": format!("Membership fee {year} {number}"), "status": "draft",
+            "text": format!("{label} {year} {number}"), "status": "draft",
             "dueDate": posting, "serviceStart": format!("{year}-01-01"), "serviceEnd": format!("{year}-12-31") } } }));
         ops.push(json!({ "op": "link", "reference": "accounting:JournalEntry.fiscalYear", "from": e, "to": fiscal_year }));
-        if let Some(debtor) = &debtor {
-            ops.push(json!({ "op": "link", "reference": "accounting:JournalEntry.debtor", "from": e, "to": debtor }));
+        match &debtor {
+            Some(debtor) => ops.push(json!({ "op": "link", "reference": "accounting:JournalEntry.debtor", "from": e, "to": debtor })),
+            None => without_debtor += 1,
         }
         for (line, side, account) in [(&d, "debit", &receivables), (&c, "credit", &fee.revenue)] {
             ops.push(json!({ "op": "create", "ref": line, "room": room, "types": { LINE: { "side": side, "amount": fee.amount } } }));
@@ -214,7 +217,7 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
     ops.push(json!({ "op": "update", "id": id, "types": { RUN: { "status": "booked" } } }));
     let created = host.order(&json!({ "ops": ops, "expectVersions": { id: view["_version"] } }))?;
     let entries: Vec<Value> = (0..memberships.len()).filter_map(|i| created.get(format!("e{i}")).cloned()).collect();
-    Ok(json!({ "id": id, "booked": booked, "skipped": skipped, "entries": entries }))
+    Ok(json!({ "id": id, "booked": booked, "skipped": skipped, "withoutDebtor": without_debtor, "entries": entries }))
 }
 
 /// Does the fee run already have a reminder task of this module?

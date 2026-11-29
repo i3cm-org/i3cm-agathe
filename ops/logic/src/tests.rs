@@ -232,4 +232,17 @@ fn run_sets_due_date_period_and_debtor_for_billing() {
     assert_eq!(entry["serviceEnd"], "2026-12-31");
     let debtors: Vec<(&str, &str)> = ops.iter().filter(|o| o["reference"] == "accounting:JournalEntry.debtor").map(|o| (o["from"].as_str().unwrap(), o["to"].as_str().unwrap())).collect();
     assert_eq!(debtors, [("e0", "p1")]);
+    drop(orders);
+    // one of the two booked memberships has no billing data
+    let f2 = club("planned");
+    assert_eq!(run(&f2, &json!({ "id": "run" })).unwrap()["withoutDebtor"], 2);
+}
+
+#[test]
+fn the_booking_text_is_the_runs_if_given() {
+    let mut f = club("planned");
+    f.objects.get_mut("run").unwrap()["parts"][0]["attributes"]["bookingText"] = json!("Mitgliedsbeitrag");
+    run(&f, &json!({ "id": "run" })).unwrap();
+    let ops = ops_of(&f.orders.borrow()[0]);
+    assert_eq!(ops.iter().find(|o| o["ref"] == "e0").unwrap()["types"][ENTRY]["text"], "Mitgliedsbeitrag 2026 M-001");
 }

@@ -25,5 +25,7 @@ export class FeeRun {
   @indexed reminderDate!: LocalDate;
   receivablesAccount!: Ref<Account, "feeRuns">;
   @indexed status!: Enum<"planned" | "booked">;
+  /** Text of the entries before year and member number, in the club's language; "Membership fee" if empty. */
+  bookingText?: string;
   entries!: Ref<JournalEntry, "feeRun">[];
 }

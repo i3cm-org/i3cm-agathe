@@ -8,6 +8,7 @@ agathe-FeeRun-status-booked = Booked
 agathe-feeRuns--label-_name = Fee runs
 agathe-feeRuns--label-year = Year
 agathe-feeRuns--label-postingDate = Posting date
+agathe-feeRuns--label-bookingText = Booking text
 agathe-feeRuns--label-reminderDate = Reminder
 agathe-feeRuns--label-status = Status
 agathe-feeRuns--label-entryCount = Entries

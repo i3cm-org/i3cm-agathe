@@ -5,7 +5,7 @@ export const feeRuns = aspect("feeRuns", {
   entry: { type: "agathe:FeeRun", groupBy: ["year.toString()"] },
   nodes: {
     "agathe:FeeRun": {
-      attributes: { year: "year", postingDate: "postingDate", reminderDate: "reminderDate", status: "status",
+      attributes: { year: "year", postingDate: "postingDate", reminderDate: "reminderDate", status: "status", bookingText: "bookingText",
         entryCount: "entries.count()" },
       tabs: {
         receivablesAccount: { path: "receivablesAccount" },
