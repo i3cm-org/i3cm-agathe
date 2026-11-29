@@ -17,6 +17,7 @@ pub const FEE_CLASS: &str = "members:FeeClass";
 pub const ENTRY: &str = "accounting:JournalEntry";
 pub const LINE: &str = "accounting:JournalLine";
 pub const YEAR: &str = "accounting:FiscalYear";
+pub const DEBTOR: &str = "accounting:Debtor";
 pub const TASK: &str = "tasks:Task";
 
 /// Marks the reminder tasks of this module in `origin`.
@@ -185,15 +186,23 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
             skipped += 1;
             continue;
         }
-        let number = first_end(&mview, "member")
-            .and_then(|member| host.get(&member).ok())
-            .and_then(|v| part(&v, MEMBER).and_then(|p| p.get("memberNumber")).and_then(Value::as_str).map(String::from))
+        let member = first_end(&mview, "member");
+        let person = member.as_ref().and_then(|member| host.get(member).ok());
+        let number = person
+            .as_ref()
+            .and_then(|v| part(v, MEMBER).and_then(|p| p.get("memberNumber")).and_then(Value::as_str).map(String::from))
             .unwrap_or_else(|| m.clone());
+        // the member is the debtor when their person object carries billing data
+        let debtor = member.filter(|_| person.as_ref().is_some_and(|v| part(v, DEBTOR).is_some()));
         let (e, d, c) = (format!("e{i}"), format!("d{i}"), format!("c{i}"));
         ops.push(json!({ "op": "create", "ref": e, "room": room, "types": { ENTRY: {
             "documentDate": posting, "postingDate": posting, "documentNumber": format!("FEE-{year}-{number}"),
-            "text": format!("Membership fee {year} {number}"), "status": "draft" } } }));
+            "text": format!("Membership fee {year} {number}"), "status": "draft",
+            "dueDate": posting, "serviceStart": format!("{year}-01-01"), "serviceEnd": format!("{year}-12-31") } } }));
         ops.push(json!({ "op": "link", "reference": "accounting:JournalEntry.fiscalYear", "from": e, "to": fiscal_year }));
+        if let Some(debtor) = &debtor {
+            ops.push(json!({ "op": "link", "reference": "accounting:JournalEntry.debtor", "from": e, "to": debtor }));
+        }
         for (line, side, account) in [(&d, "debit", &receivables), (&c, "credit", &fee.revenue)] {
             ops.push(json!({ "op": "create", "ref": line, "room": room, "types": { LINE: { "side": side, "amount": fee.amount } } }));
             ops.push(json!({ "op": "link", "reference": "accounting:JournalLine.entry", "from": line, "to": e }));

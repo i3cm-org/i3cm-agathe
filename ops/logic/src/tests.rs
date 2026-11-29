@@ -217,3 +217,19 @@ fn remind_stops_at_the_budget() {
     f.results.insert(RUN.into(), ids);
     assert_eq!(remind(&f).unwrap()["reminded"].as_array().unwrap().len(), REMIND_BUDGET);
 }
+
+#[test]
+fn run_sets_due_date_period_and_debtor_for_billing() {
+    let mut f = club("planned");
+    // p1 carries billing data, p2 does not
+    f.objects.get_mut("p1").unwrap()["parts"].as_array_mut().unwrap().push(json!({ "type": DEBTOR, "attributes": { "country": "DE" } }));
+    run(&f, &json!({ "id": "run" })).unwrap();
+    let orders = f.orders.borrow();
+    let ops = ops_of(&orders[0]);
+    let entry = &ops.iter().find(|o| o["ref"] == "e0").unwrap()["types"][ENTRY];
+    assert_eq!(entry["dueDate"], "2026-02-01");
+    assert_eq!(entry["serviceStart"], "2026-01-01");
+    assert_eq!(entry["serviceEnd"], "2026-12-31");
+    let debtors: Vec<(&str, &str)> = ops.iter().filter(|o| o["reference"] == "accounting:JournalEntry.debtor").map(|o| (o["from"].as_str().unwrap(), o["to"].as_str().unwrap())).collect();
+    assert_eq!(debtors, [("e0", "p1")]);
+}
