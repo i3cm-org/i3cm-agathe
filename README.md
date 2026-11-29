@@ -1,7 +1,7 @@
 # i3cm-agathe
 
 A customizing module of i3cm, namespace `agathe:`, for "Agathe", a fictitious
-association. Package version 0.2.0. It links membership fees to accounting: fee classes point to
+association. Package version 0.3.0. It links membership fees to accounting: fee classes point to
 revenue accounts, and a fee run turns the memberships active in a year into draft
 journal entries. A schedule reminds whoever created a fee run beforehand
 with a task.
@@ -23,7 +23,9 @@ Requires `base`, `members`, `accounting` and `tasks`.
 
 - `members`: memberships, members and fee classes; `agathe:FeeClassPosting` is a part of
   every `members:FeeClass`.
-- `accounting`: accounts, fiscal years, journal entries and lines.
+- `accounting`, from version 0.3.0: accounts, fiscal years, journal entries and
+  lines; the fee entries use its attributes `dueDate`, `serviceStart` and `serviceEnd`
+  and its type `accounting:Debtor`.
 - `tasks`: the reminder is a `tasks:Task`.
 
 ## Types
@@ -71,8 +73,13 @@ run" on a fee run, books a planned fee run in one order:
   credit on the revenue account of the fee class.
 - The entry gets the run's posting date as document date and posting date, the document
   number `FEE-<year>-<member number>` and the text
-  `Membership fee <year> <member number>`. It is linked to the fiscal year of that year and to the run (`entries`), and
+  `Membership fee <year> <member number>`. If the member cannot be read or is not a
+  `members:Member`, the ID of the membership stands in place of the member number. It is linked to the fiscal year of that year and to the run (`entries`), and
   created in the room of the receivables account.
+- The entry is due on the run's posting date (`dueDate`), and its service period is the
+  run's year: `serviceStart` 1 January, `serviceEnd` 31 December.
+- If the member's person object carries `accounting:Debtor` (billing data), the entry
+  is linked to it as its `debtor`. Entries of members without it get no debtor.
 - Memberships whose fee class has an annual fee of zero are skipped.
 - The run's status becomes `booked`. A run is booked once.
 
@@ -89,12 +96,17 @@ changed after the operation read it.
 | `agathe.not_a_fee_run` | 404 | the object is not a fee run |
 | `agathe.already_booked` | 409 | the run is not `planned` |
 | `agathe.no_fiscal_year` | 422 | accounting has no fiscal year for the run's year |
-| `agathe.no_revenue_account` | 422 | a fee class of a membership in the run has no revenue account, also when its fee is zero; `params` name the fee class. The view "Fee classes without revenue account" lists them. |
+| `agathe.no_revenue_account` | 422 | the fee class of a membership active in the run's year has no revenue account, also when its fee is zero; `params` name the fee class. A fee class no such membership uses does not stop the run. The view "Fee classes without revenue account" lists all fee classes without one. |
 | `agathe.internal` | 500 | data the run relies on is missing, e.g. a fee run without posting date or receivables account |
 
 The entries are ordinary drafts of `accounting`, and its rules apply to them: a closed
 fiscal year refuses the run with `accounting.year_closed`, and the drafts are finalized
-with its operation `finalize`.
+with its operation `finalize`. When a fee entry is finalized and the receivables account
+is marked for open items (`openItems`), `accounting` creates the open item of the fee,
+due on the entry's `dueDate` and with its debtor. Its operation `invoiceData` then
+answers the data of an invoice for the fee; it needs the debtor, an issuer, and a VAT
+category on the revenue account. Which VAT category applies to membership fees is the
+tenant's decision.
 
 ### Reminder
 
@@ -124,7 +136,7 @@ Errors of the module carry `error_id`, `description`, `hint`, `params` and an HT
 |---|---|
 | `feeRuns` ("Fee runs") | fee runs grouped by year, with year, posting date, reminder date, status and number of entries; the receivables account and the entries (document number, status) in tabs |
 | `feeClasses` ("Fee classes and revenue accounts") | fee classes with name, annual fee and active flag; the revenue account (number, name) in a tab |
-| `unassigned` ("Fee classes without revenue account") | fee classes matching `@unassigned`: a fee run stops on them |
+| `unassigned` ("Fee classes without revenue account") | fee classes matching `@unassigned`; a fee run stops on those used by a membership active in its year |
 
 UI snippet (`i3cm/ui/agathe.html`): a fee run in `feeRuns` shows status, posting date
 and number of entries, and the button "Book fee run", which runs `run` for that fee run.
