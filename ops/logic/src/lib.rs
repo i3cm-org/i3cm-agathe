@@ -22,8 +22,11 @@ pub const TASK: &str = "tasks:Task";
 /// Marks the reminder tasks of this module in `origin`.
 pub const REMIND_ORIGIN: &str = "agathe:remind";
 
-/// Most fee runs one run of `remind` handles; the rest follows the next day.
+/// Most reminder tasks one run of `remind` creates; the rest follows the next day.
 pub const REMIND_BUDGET: usize = 100;
+
+/// Most due fee runs one run of `remind` looks at (runs that already have a task included).
+pub const REMIND_SCAN: usize = 10_000;
 
 /// What the operations need from the kernel. Every call is checked against the rights of the
 /// handle's identity.
@@ -221,7 +224,10 @@ fn has_reminder(host: &dyn Host, run: &str) -> Result<bool, String> {
 pub fn remind(host: &dyn Host) -> Result<Value, String> {
     let mut ops = vec![];
     let mut reminded = vec![];
-    for (i, id) in query_ids(host, RUN, "status = 'planned' and reminderDate <= today()", REMIND_BUDGET)?.iter().enumerate() {
+    for (i, id) in query_ids(host, RUN, "status = 'planned' and reminderDate <= today()", REMIND_SCAN)?.iter().enumerate() {
+        if reminded.len() >= REMIND_BUDGET {
+            break;
+        }
         if has_reminder(host, id)? {
             continue;
         }

@@ -185,3 +185,35 @@ fn remind_does_nothing_without_due_runs() {
     remind(&f).unwrap();
     assert!(f.orders.borrow().is_empty());
 }
+
+#[test]
+fn remind_budget_counts_new_tasks_not_runs_already_reminded() {
+    // more runs that already have their task than the budget, then one without
+    let mut f = club("planned");
+    let template = f.objects["run"].clone();
+    f.objects.insert("mine".into(), obj(TASK, json!({ "origin": REMIND_ORIGIN }), json!({})));
+    let mut ids = vec![];
+    for i in 0..=REMIND_BUDGET {
+        let id = format!("done{i}");
+        let mut v = template.clone();
+        v["references"]["relatedTasks"] = json!(["mine"]);
+        f.objects.insert(id.clone(), v);
+        ids.push(id);
+    }
+    f.objects.insert("late".into(), template);
+    ids.push("late".into());
+    f.results.insert(RUN.into(), ids);
+    assert_eq!(remind(&f).unwrap()["reminded"], json!(["late"]));
+}
+
+#[test]
+fn remind_stops_at_the_budget() {
+    let mut f = club("planned");
+    let template = f.objects["run"].clone();
+    let ids: Vec<String> = (0..REMIND_BUDGET + 5).map(|i| format!("r{i}")).collect();
+    for id in &ids {
+        f.objects.insert(id.clone(), template.clone());
+    }
+    f.results.insert(RUN.into(), ids);
+    assert_eq!(remind(&f).unwrap()["reminded"].as_array().unwrap().len(), REMIND_BUDGET);
+}
