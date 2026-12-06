@@ -54,7 +54,11 @@ fn part<'a>(view: &'a Value, t: &str) -> Option<&'a Map<String, Value>> {
 }
 
 fn first_end(view: &Value, end: &str) -> Option<String> {
-    view["references"][end].as_array()?.first()?.as_str().map(String::from)
+    view["references"][end]
+        .as_array()?
+        .first()?
+        .as_str()
+        .map(String::from)
 }
 
 fn all_ends(host: &dyn Host, id: &str, end: &str) -> Result<Vec<String>, String> {
@@ -93,7 +97,13 @@ fn query_ids(host: &dyn Host, t: &str, filter: &str, budget: usize) -> Result<Ve
 }
 
 fn internal(what: &str) -> String {
-    error("agathe.internal", 500, what, "Report this to the operator.", json!({}))
+    error(
+        "agathe.internal",
+        500,
+        what,
+        "Report this to the operator.",
+        json!({}),
+    )
 }
 
 fn param<'a>(params: &'a Value, key: &str) -> Option<&'a str> {
@@ -114,12 +124,15 @@ fn is_zero(money: &Value) -> bool {
         Value::Number(n) => n.to_string(),
         _ => return false,
     };
-    a.trim_start_matches(['-', '+']).chars().all(|c| c == '0' || c == '.')
+    a.trim_start_matches(['-', '+'])
+        .chars()
+        .all(|c| c == '0' || c == '.')
 }
 
 fn fee_of(host: &dyn Host, class: &str) -> Result<Fee, String> {
     let view = host.get(class)?;
-    let f = part(&view, FEE_CLASS).ok_or_else(|| internal("a membership points to an object that is not a fee class"))?;
+    let f = part(&view, FEE_CLASS)
+        .ok_or_else(|| internal("a membership points to an object that is not a fee class"))?;
     let name = f.get("name").cloned().unwrap_or(Value::Null);
     let Some(revenue) = first_end(&view, "revenueAccount") else {
         return Err(error(
@@ -130,29 +143,71 @@ fn fee_of(host: &dyn Host, class: &str) -> Result<Fee, String> {
             json!({ "feeClass": class, "name": name }),
         ));
     };
-    let amount = f.get("annualFee").cloned().ok_or_else(|| internal("a fee class has no annual fee"))?;
+    let amount = f
+        .get("annualFee")
+        .cloned()
+        .ok_or_else(|| internal("a fee class has no annual fee"))?;
     let zero = is_zero(&amount);
-    Ok(Fee { amount, revenue, zero })
+    Ok(Fee {
+        amount,
+        revenue,
+        zero,
+    })
 }
 
 /// Operation `run` (`{"id"}` of a fee run): books the run in one order.
 pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
     let Some(id) = param(params, "id") else {
-        return Err(error("agathe.missing_id", 400, "the operation needs the fee run's id", "Pass {\"id\": \"<fee run>\"}.", json!({})));
+        return Err(error(
+            "agathe.missing_id",
+            400,
+            "the operation needs the fee run's id",
+            "Pass {\"id\": \"<fee run>\"}.",
+            json!({}),
+        ));
     };
     let view = host.get(id)?;
     let Some(r) = part(&view, RUN) else {
-        return Err(error("agathe.not_a_fee_run", 404, "the object is not a fee run", "Pass the ID of an agathe:FeeRun.", json!({ "id": id })));
+        return Err(error(
+            "agathe.not_a_fee_run",
+            404,
+            "the object is not a fee run",
+            "Pass the ID of an agathe:FeeRun.",
+            json!({ "id": id }),
+        ));
     };
     if r.get("status").and_then(Value::as_str) != Some("planned") {
-        return Err(error("agathe.already_booked", 409, "the fee run is already booked", "Plan a new fee run for another booking.", json!({ "id": id })));
+        return Err(error(
+            "agathe.already_booked",
+            409,
+            "the fee run is already booked",
+            "Plan a new fee run for another booking.",
+            json!({ "id": id }),
+        ));
     }
-    let year = r.get("year").and_then(Value::as_i64).ok_or_else(|| internal("the fee run has no year"))?;
-    let label = r.get("bookingText").and_then(Value::as_str).map(str::trim).filter(|t| !t.is_empty()).unwrap_or("Membership fee").to_string();
-    let posting = r.get("postingDate").and_then(Value::as_str).ok_or_else(|| internal("the fee run has no posting date"))?.to_string();
-    let receivables = first_end(&view, "receivablesAccount").ok_or_else(|| internal("the fee run has no receivables account"))?;
+    let year = r
+        .get("year")
+        .and_then(Value::as_i64)
+        .ok_or_else(|| internal("the fee run has no year"))?;
+    let label = r
+        .get("bookingText")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+        .unwrap_or("Membership fee")
+        .to_string();
+    let posting = r
+        .get("postingDate")
+        .and_then(Value::as_str)
+        .ok_or_else(|| internal("the fee run has no posting date"))?
+        .to_string();
+    let receivables = first_end(&view, "receivablesAccount")
+        .ok_or_else(|| internal("the fee run has no receivables account"))?;
     // entries are created where the receivables account lies: the accounting room
-    let room = host.get(&receivables)?["room"].as_str().map(String::from).ok_or_else(|| internal("the receivables account has no room"))?;
+    let room = host.get(&receivables)?["room"]
+        .as_str()
+        .map(String::from)
+        .ok_or_else(|| internal("the receivables account has no room"))?;
 
     let years = query_ids(host, YEAR, &format!("year = {year}"), 1)?;
     let Some(fiscal_year) = years.first() else {
@@ -165,7 +220,8 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
         ));
     };
 
-    let filter = format!("entryDate <= '{year}-12-31' and (exitDate.empty() or exitDate >= '{year}-01-01')");
+    let filter =
+        format!("entryDate <= '{year}-12-31' and (exitDate.empty() or exitDate >= '{year}-01-01')");
     let memberships = query_ids(host, MEMBERSHIP, &filter, usize::MAX)?;
 
     let mut fees: HashMap<String, Fee> = HashMap::new();
@@ -175,7 +231,9 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
     let mut without_debtor = 0;
     for (i, m) in memberships.iter().enumerate() {
         let mview = host.get(m)?;
-        let Some(class) = first_end(&mview, "feeClass") else { continue };
+        let Some(class) = first_end(&mview, "feeClass") else {
+            continue;
+        };
         let fee = match fees.get(&class) {
             Some(f) => f.clone(),
             None => {
@@ -192,7 +250,12 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
         let person = member.as_ref().and_then(|member| host.get(member).ok());
         let number = person
             .as_ref()
-            .and_then(|v| part(v, MEMBER).and_then(|p| p.get("memberNumber")).and_then(Value::as_str).map(String::from))
+            .and_then(|v| {
+                part(v, MEMBER)
+                    .and_then(|p| p.get("memberNumber"))
+                    .and_then(Value::as_str)
+                    .map(String::from)
+            })
             .unwrap_or_else(|| m.clone());
         // the member is the debtor when their person object carries billing data
         let debtor = member.filter(|_| person.as_ref().is_some_and(|v| part(v, DEBTOR).is_some()));
@@ -211,20 +274,30 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
             ops.push(json!({ "op": "link", "reference": "accounting:JournalLine.entry", "from": line, "to": e }));
             ops.push(json!({ "op": "link", "reference": "accounting:JournalLine.account", "from": line, "to": account }));
         }
-        ops.push(json!({ "op": "link", "reference": "agathe:FeeRun.entries", "from": id, "to": e }));
+        ops.push(
+            json!({ "op": "link", "reference": "agathe:FeeRun.entries", "from": id, "to": e }),
+        );
         booked += 1;
     }
     ops.push(json!({ "op": "update", "id": id, "types": { RUN: { "status": "booked" } } }));
     let created = host.order(&json!({ "ops": ops, "expectVersions": { id: view["_version"] } }))?;
-    let entries: Vec<Value> = (0..memberships.len()).filter_map(|i| created.get(format!("e{i}")).cloned()).collect();
-    Ok(json!({ "id": id, "booked": booked, "skipped": skipped, "withoutDebtor": without_debtor, "entries": entries }))
+    let entries: Vec<Value> = (0..memberships.len())
+        .filter_map(|i| created.get(format!("e{i}")).cloned())
+        .collect();
+    Ok(
+        json!({ "id": id, "booked": booked, "skipped": skipped, "withoutDebtor": without_debtor, "entries": entries }),
+    )
 }
 
 /// Does the fee run already have a reminder task of this module?
 fn has_reminder(host: &dyn Host, run: &str) -> Result<bool, String> {
     for task in all_ends(host, run, "relatedTasks")? {
         let Ok(view) = host.get(&task) else { continue };
-        if part(&view, TASK).and_then(|t| t.get("origin")).and_then(Value::as_str) == Some(REMIND_ORIGIN) {
+        if part(&view, TASK)
+            .and_then(|t| t.get("origin"))
+            .and_then(Value::as_str)
+            == Some(REMIND_ORIGIN)
+        {
             return Ok(true);
         }
     }
@@ -236,7 +309,15 @@ fn has_reminder(host: &dyn Host, run: &str) -> Result<bool, String> {
 pub fn remind(host: &dyn Host) -> Result<Value, String> {
     let mut ops = vec![];
     let mut reminded = vec![];
-    for (i, id) in query_ids(host, RUN, "status = 'planned' and reminderDate <= today()", REMIND_SCAN)?.iter().enumerate() {
+    for (i, id) in query_ids(
+        host,
+        RUN,
+        "status = 'planned' and reminderDate <= today()",
+        REMIND_SCAN,
+    )?
+    .iter()
+    .enumerate()
+    {
         if reminded.len() >= REMIND_BUDGET {
             break;
         }

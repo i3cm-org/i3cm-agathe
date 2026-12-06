@@ -26,7 +26,13 @@ impl Host for Kernel<'_> {
 
     fn ends(&self, id: &str, end: &str, offset: u32, limit: u32) -> Result<Vec<String>, String> {
         let v = parse(self.0.ends(id, end, offset, limit))?;
-        Ok(v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default())
+        Ok(v.as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default())
     }
 
     fn order(&self, ops: &Value) -> Result<Value, String> {
@@ -41,7 +47,13 @@ impl Guest for Agathe {
         let out = match op.as_str() {
             "run" => agathe_logic::run(&host, &params),
             "remind" => agathe_logic::remind(&host),
-            other => Err(agathe_logic::error("agathe.unknown_operation", 404, "no such operation", "See the operations in the module's README.", json!({ "op": other }))),
+            other => Err(agathe_logic::error(
+                "agathe.unknown_operation",
+                404,
+                "no such operation",
+                "See the operations in the module's README.",
+                json!({ "op": other }),
+            )),
         };
         out.map(|v| v.to_string())
     }

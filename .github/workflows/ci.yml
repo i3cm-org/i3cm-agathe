@@ -1,0 +1,23 @@
+# CI of the agathe module (i3cm/ declarative part, ops/ WASM component), from the shared
+# template of i3cm-org/.github. Checks every push: lint, clippy, build and test of ops/.
+# The type check needs the published packages of the required modules (members, accounting,
+# tasks); it is switched on once they exist. Tags are not built here yet: this module is
+# signed with its own key, not with the organisation's key.
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: i3cm-org/.github/.github/workflows/push.yml@29bc570e83d6ad6dc507e58fe564dd6b85eaf7f2
+    with:
+      kind: module
+      public: false
+      rust-toolchain: stable
+      typecat: false                     # needs the packages of members, accounting and tasks
+      kernel-ref: v0.11.3                # the kernel tag the module is built against
