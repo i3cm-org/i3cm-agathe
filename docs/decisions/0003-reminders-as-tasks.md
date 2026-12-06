@@ -20,6 +20,7 @@ what they have to do.
 ## Alternatives considered
 
 - **A notification of its own:** a second place to look for work.
+- **Assigning the task to a treasurer group:** would need a setting per tenant naming the group.
 
 ## Consequences
 

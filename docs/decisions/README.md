@@ -11,3 +11,6 @@ points to its successor. New records start from [the template](0000-template.md)
 | [0003](0003-reminders-as-tasks.md) | Reminders are tasks, created by a daily schedule | accepted |
 | [0004](0004-signed-with-its-own-key.md) | The module is signed with a key of its own | accepted |
 | [0005](0005-fee-run-books-at-a-desk.md) | The fee run books its drafts at an accounting desk (kernel 0.12) | proposed |
+| [0006](0006-full-annual-fee.md) | The fee run bills the full annual fee | accepted |
+| [0007](0007-version-check-against-double-booking.md) | Double booking is prevented by a version check, not a lock | accepted |
+| [0008](0008-right-in-a-room-of-another-module.md) | The treasurer holds a right in a room of another module | accepted |

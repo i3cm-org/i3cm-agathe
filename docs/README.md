@@ -7,7 +7,9 @@ whoever planned a fee run with a task. It shows how a tenant's own module builds
 others without changing them.
 
 This documentation describes the state of `main` (last release v0.3.0, built against kernel 0.11).
-Changes that are planned for kernel 0.12 are marked **Planned**.
+Changes that are planned for kernel 0.12 are marked **Planned**; they are proposals until the
+module's version for kernel 0.12 is released, and points not yet settled are marked as open
+questions. That version will require `members` 0.3.0 and `accounting` 0.4.0.
 
 | You want to | Read |
 |---|---|

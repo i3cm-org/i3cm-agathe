@@ -23,3 +23,5 @@ written by or for one tenant, not by the publisher of the standard modules.
 
 - Shows the path every third-party module takes.
 - Until the key is set up, packages are unsigned and install only on development instances.
+- Open question: how the signature is distributed on kernel 0.12 (package signature, a signed list
+  kept by the module's author, or both).

@@ -43,5 +43,6 @@ and the revenue account a VAT category; see the accounting module's documentatio
 
 ## Planned for kernel 0.12
 
-**Planned:** the head of accounting creates a desk for the treasurer in accounting; the fee run books
+**Planned** (a proposal; open question: desk per clerk or one shared draft room): the head of
+accounting creates a desk for the treasurer in accounting; the fee run books
 its drafts there. After the switch, the tenant administrator assigns `agathe:treasurer` again.

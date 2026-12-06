@@ -58,8 +58,8 @@ trusted keys; only an instance started with `I3CM_ALLOW_DEVELOPMENT` also instal
 without a signature or signed by an unknown key, with a warning.
 
 Releases so far are not signed: until the module's own key is set up, its packages are installed
-only on development instances. How releases will be signed with the module's own key is still
-open. See *Packaging and signing* in the kernel's
+only on development instances. How releases will be signed with the module's own key, and whether
+the package signature is kept beside a signed list of the module's author, is an open question. See *Packaging and signing* in the kernel's
 [module documentation](https://github.com/i3cm-org/i3cm-base/blob/main/docs/developer/modules.md)
 for making a key and signing a package.
 

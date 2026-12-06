@@ -71,9 +71,15 @@ Requires `base`, `members`, `accounting` and `tasks`.
 
 ## Planned for kernel 0.12
 
-Kernel 0.12 takes rights only from rooms. **Planned**, not yet on `main`:
+Kernel 0.12 takes rights only from rooms. **Planned** (proposals), not yet on `main`:
 
 - The fee run creates its draft entries in the room of an accounting desk, chosen by the caller or
   found as the one desk the caller can read ([decision 0005](decisions/0005-fee-run-books-at-a-desk.md)).
 - The treasurer and the module's account lose the rights to place and remove; `agathe` moves no
   objects.
+- No type of `agathe` is frozen; a fee run stays linked to its entries after they are finalized.
+- Releases for kernel 0.12 only: the state for kernel 0.11 stays at the existing tags.
+
+Open questions: whether the drafts of a fee run go to a desk per clerk or to one shared draft room
+of accounting; and how the module's own signature is distributed (see
+[operator/README.md](operator/README.md#signing-and-trust)).
