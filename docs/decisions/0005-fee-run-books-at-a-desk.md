@@ -1,0 +1,24 @@
+# 0005 — The fee run books its drafts at an accounting desk
+
+- Status: proposed
+- Date: 2026-12-05
+
+## Context
+
+On kernel 0.12 accounting keeps drafts in the rooms of desks, and clerks reach drafts only there.
+Drafts created elsewhere would be out of the treasurer's reach.
+
+## Decision
+
+1. `run` takes an optional `desk`. The drafts are created in the room of that desk, still in the
+   caller's identity.
+2. Without `desk`, the run uses the one desk the caller can read. With none it refuses with
+   `agathe.no_desk`; with several it refuses with `agathe.desk_ambiguous` and names the desks.
+
+## Alternatives considered
+
+- **Always the room `accounting`:** only the head of accounting would reach the drafts.
+
+## Consequences
+
+- The head of accounting creates a desk for the treasurer before the first run.

@@ -1,0 +1,13 @@
+# Architecture decisions
+
+Decisions that shape the agathe module, in the format of MADR (Markdown Architectural Decision
+Records). A record is never rewritten in substance: a later decision supersedes it and the old record
+points to its successor. New records start from [the template](0000-template.md).
+
+| Record | Decision | Status |
+|---|---|---|
+| [0001](0001-link-lives-in-the-customizing-module.md) | The link from fee class to revenue account lives in the customizing module | accepted |
+| [0002](0002-fee-run-books-drafts-in-one-order.md) | A fee run books drafts, in one order, in the caller's identity | accepted |
+| [0003](0003-reminders-as-tasks.md) | Reminders are tasks, created by a daily schedule | accepted |
+| [0004](0004-signed-with-its-own-key.md) | The module is signed with a key of its own | accepted |
+| [0005](0005-fee-run-books-at-a-desk.md) | The fee run books its drafts at an accounting desk (kernel 0.12) | proposed |
