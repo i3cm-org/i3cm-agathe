@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- An i3cm instance (kernel 0.11) with the modules `members`, `accounting` (0.3.0 or later) and
+- An i3cm instance (kernel 0.12) with the modules `members`, `accounting` (0.3.0 or later) and
   `tasks` installed; `base` is always there.
 - No settings, no secrets and no services of its own. The module's code runs inside the kernel as a
   WebAssembly component; its schedule runs daily in the kernel.
@@ -22,10 +22,10 @@ cargo test -p agathe-logic
 cargo build --release --target wasm32-wasip2 -p agathe-ops
 ```
 
-The build needs Rust with the target `wasm32-wasip2`. The repository's CI runs the shared push workflow
-of i3cm-org on every push (formatting, clippy, build and tests of `ops/`). The type
-check against the kernel needs the packages of the required modules and is switched on in CI once
-they are published.
+The build needs Rust with the target `wasm32-wasip2`. The repository's CI runs the shared push
+workflow of i3cm-org on every push (formatting, clippy, build and tests of `ops/`). The type check
+against the kernel needs the packages of the required modules and is switched on in CI once they are
+published.
 
 `ops/wit/module.wit` is a copy of the kernel's interface file at the kernel version named in its
 first line; it is not edited here.
@@ -59,7 +59,8 @@ without a signature or signed by an unknown key, with a warning.
 
 Releases so far are not signed: until the module's own key is set up, its packages are installed
 only on development instances. How releases will be signed with the module's own key, and whether
-the package signature is kept beside a signed list of the module's author, is an open question. See *Packaging and signing* in the kernel's
+the package signature is kept beside a signed list of the module's author, is an open question. See
+*Packaging and signing* in the kernel's
 [module documentation](https://github.com/i3cm-org/i3cm-base/blob/main/docs/developer/modules.md)
 for making a key and signing a package.
 
@@ -79,10 +80,10 @@ activates the module per tenant ([../tenant-admin/README.md](../tenant-admin/REA
 
 ## Upgrades
 
-On kernel 0.11 the module has no upgrade steps.
+The module has no upgrade steps.
 
-### Planned for kernel 0.12
+When a tenant moves to kernel 0.12, the kernel does not carry over assignments of
+`agathe:treasurer`, because it includes `accounting:clerk`; the tenant administrator assigns it
+again ([../tenant-admin/README.md](../tenant-admin/README.md#moving-a-tenant-to-kernel-012)).
 
-Assignments of the profile `agathe:treasurer` (like those of `accounting:clerk` and
-`accounting:chief`) are not carried over by the kernel and must be made again by the tenant
-administrator, and the head of accounting creates a desk for the treasurer.
+**Planned:** the head of accounting creates a desk for the treasurer in accounting.

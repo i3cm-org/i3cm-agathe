@@ -48,8 +48,10 @@ fee run are created in the room of the receivables account.
 ## Rights and the module's own account
 
 The profile `agathe:treasurer` includes `members:reader` and `accounting:clerk`, so the fee run
-works with the treasurer's rights in both modules. The module's own account `system` (profile
-`agathe:system`) only runs the reminder schedule.
+works with the treasurer's rights in both modules. For now this reaches every journal entry in
+the room `accounting`, not only the entries of fee runs, until accounting has rooms per desk. The
+treasurer does not place or remove fee runs; `agathe` moves no objects. The module's own account
+`system` (profile `agathe:system`) only runs the reminder schedule.
 
 ## Signing
 
@@ -74,9 +76,8 @@ Requires `base`, `members`, `accounting` and `tasks`.
 Kernel 0.12 takes rights only from rooms. **Planned** (proposals), not yet on `main`:
 
 - The fee run creates its draft entries in the room of an accounting desk, chosen by the caller or
-  found as the one desk the caller can read ([decision 0005](decisions/0005-fee-run-books-at-a-desk.md)).
-- Done on `main`: the treasurer no longer places or removes fee runs; `agathe` moves no
-  objects.
+  found as the one desk the caller can read
+  ([decision 0005](decisions/0005-fee-run-books-at-a-desk.md)).
 - No type of `agathe` is frozen; a fee run stays linked to its entries after they are finalized.
 - Releases for kernel 0.12 only: the state for kernel 0.11 stays at the existing tags.
 

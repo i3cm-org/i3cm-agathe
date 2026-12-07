@@ -15,7 +15,9 @@ and puts the booking part `agathe:FeeClassPosting` on every existing fee class.
 - `agathe:treasurer` (includes `members:reader` and `accounting:clerk`) reads, writes,
   creates and deletes fee runs in the room `agathe`, and reads and
   writes the booking part of fee classes (`agathe:FeeClassPosting`) in the room
-  `members`, that is, assigns revenue accounts.
+  `members`, that is, assigns revenue accounts. Through `accounting:clerk` the treasurer
+  for now reaches every journal entry in the room `accounting`, not only the entries of
+  their fee runs; rooms per desk in accounting will narrow this again.
 - `agathe:system` (includes `tasks:worker`) is only for the module's own account. It
   reads fee runs in the room `agathe` and carriers in the root room, so that it can
   assign each reminder task to whoever created the fee run.
@@ -24,6 +26,13 @@ The module has one account of its own, `system`, with the profile `agathe:system
 runs the reminder schedule.
 
 Suggested group: "Treasurer" with `agathe:treasurer`.
+
+### Moving a tenant to kernel 0.12
+
+The kernel does not carry over assignments of profiles that had a condition, directly or through
+`includes`. `agathe:treasurer` includes `accounting:clerk`, so its assignments are not carried over:
+after the switch, assign `agathe:treasurer` again. For `members` and `accounting`, see their tenant
+administration guides.
 
 ## First steps
 
@@ -41,8 +50,7 @@ Suggested group: "Treasurer" with `agathe:treasurer`.
 To make invoices for the fees, persons need the part `accounting:Debtor`, accounting needs an issuer,
 and the revenue account a VAT category; see the accounting module's documentation.
 
-## Planned for kernel 0.12
+## Planned
 
 **Planned** (a proposal; open question: desk per clerk or one shared draft room): the head of
-accounting creates a desk for the treasurer in accounting; the fee run books
-its drafts there. After the switch, the tenant administrator assigns `agathe:treasurer` again.
+accounting creates a desk for the treasurer in accounting; the fee run books its drafts there.
