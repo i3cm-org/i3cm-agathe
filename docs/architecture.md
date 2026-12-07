@@ -71,6 +71,12 @@ Requires `base`, `members`, `accounting` and `tasks`.
   and its type `accounting:Debtor`.
 - `tasks`: the reminder is a `tasks:Task`.
 
+## Frozen entries
+
+With accounting 0.4.0, finalized entries are frozen by accounting. No type of `agathe` is frozen.
+A fee run stays linked to its entries after they are finalized: the link is held by the fee run,
+so freezing an entry does not touch it.
+
 ## Planned for kernel 0.12
 
 Kernel 0.12 takes rights only from rooms. **Planned** (proposals), not yet on `main`:
@@ -78,7 +84,6 @@ Kernel 0.12 takes rights only from rooms. **Planned** (proposals), not yet on `m
 - The fee run creates its draft entries in the room of an accounting desk, chosen by the caller or
   found as the one desk the caller can read
   ([decision 0005](decisions/0005-fee-run-books-at-a-desk.md)).
-- No type of `agathe` is frozen; a fee run stays linked to its entries after they are finalized.
 - Releases for kernel 0.12 only: the state for kernel 0.11 stays at the existing tags.
 
 The module's own signature: the package signature stays, and the author keeps a signed list in
