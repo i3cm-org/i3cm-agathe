@@ -7,8 +7,7 @@ export const profiles: ProfileDef[] = [
   /** The treasurer plans fee runs and assigns revenue accounts to fee classes. */
   { name: "treasurer", includes: ["members:reader", "accounting:clerk"], rights: [
     { sign: "+", art: ["read", "write", "create", "delete"], types: ["agathe:FeeRun"], room: "agathe" },
-    { sign: "+", art: ["read", "write"], types: ["agathe:FeeClassPosting"], room: "members" },
-    { sign: "+", art: ["place", "remove"], types: ["agathe:FeeRun"], room: "agathe" } ] },
+    { sign: "+", art: ["read", "write"], types: ["agathe:FeeClassPosting"], room: "members" } ] },
   /** Only for the module's account: creates the reminder tasks of planned fee runs. */
   { name: "system", includes: ["tasks:worker"],
     selfService: "the module's account assigns each reminder task to whoever created the fee run; it reaches no other task",

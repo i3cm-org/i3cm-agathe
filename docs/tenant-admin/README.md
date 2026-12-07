@@ -13,7 +13,7 @@ and puts the booking part `agathe:FeeClassPosting` on every existing fee class.
 ## Profiles
 
 - `agathe:treasurer` (includes `members:reader` and `accounting:clerk`) reads, writes,
-  creates, deletes, places and removes fee runs in the room `agathe`, and reads and
+  creates and deletes fee runs in the room `agathe`, and reads and
   writes the booking part of fee classes (`agathe:FeeClassPosting`) in the room
   `members`, that is, assigns revenue accounts.
 - `agathe:system` (includes `tasks:worker`) is only for the module's own account. It

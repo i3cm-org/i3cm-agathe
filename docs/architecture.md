@@ -75,7 +75,7 @@ Kernel 0.12 takes rights only from rooms. **Planned** (proposals), not yet on `m
 
 - The fee run creates its draft entries in the room of an accounting desk, chosen by the caller or
   found as the one desk the caller can read ([decision 0005](decisions/0005-fee-run-books-at-a-desk.md)).
-- The treasurer and the module's account lose the rights to place and remove; `agathe` moves no
+- Done on `main`: the treasurer no longer places or removes fee runs; `agathe` moves no
   objects.
 - No type of `agathe` is frozen; a fee run stays linked to its entries after they are finalized.
 - Releases for kernel 0.12 only: the state for kernel 0.11 stays at the existing tags.
