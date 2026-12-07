@@ -81,5 +81,5 @@ Kernel 0.12 takes rights only from rooms. **Planned** (proposals), not yet on `m
 - No type of `agathe` is frozen; a fee run stays linked to its entries after they are finalized.
 - Releases for kernel 0.12 only: the state for kernel 0.11 stays at the existing tags.
 
-Open question: how the module's own signature is distributed (see
-[operator/README.md](operator/README.md#signing-and-trust)).
+The module's own signature: the package signature stays, and the author keeps a signed list in
+addition (see [operator/README.md](operator/README.md#signing-and-trust)).

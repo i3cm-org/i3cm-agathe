@@ -25,3 +25,6 @@ written by or for one tenant, not by the publisher of the standard modules.
 - Until the key is set up, packages are unsigned and install only on development instances.
 - Open question: how the signature is distributed on kernel 0.12 (package signature, a signed list
   kept by the module's author, or both).
+
+Note (2026-12-07): decided for kernel 0.12: both. The package signature stays, and the module's
+author keeps a signed list in addition.
