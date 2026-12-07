@@ -81,6 +81,5 @@ Kernel 0.12 takes rights only from rooms. **Planned** (proposals), not yet on `m
 - No type of `agathe` is frozen; a fee run stays linked to its entries after they are finalized.
 - Releases for kernel 0.12 only: the state for kernel 0.11 stays at the existing tags.
 
-Open questions: whether the drafts of a fee run go to a desk per clerk or to one shared draft room
-of accounting; and how the module's own signature is distributed (see
+Open question: how the module's own signature is distributed (see
 [operator/README.md](operator/README.md#signing-and-trust)).

@@ -52,5 +52,5 @@ and the revenue account a VAT category; see the accounting module's documentatio
 
 ## Planned
 
-**Planned** (a proposal; open question: desk per clerk or one shared draft room): the head of
+**Planned** (a proposal): the head of
 accounting creates a desk for the treasurer in accounting; the fee run books its drafts there.

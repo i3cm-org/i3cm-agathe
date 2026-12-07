@@ -18,10 +18,12 @@ Drafts created elsewhere would be out of the treasurer's reach.
 ## Alternatives considered
 
 - **Always the room `accounting`:** only the head of accounting would reach the drafts.
-- **One shared draft room of accounting:** every clerk would reach every draft; open question,
-  depending on how accounting keeps drafts.
+- **One shared draft room of accounting:** every clerk would reach every draft; not chosen,
+  accounting keeps one desk per clerk.
 
 ## Consequences
 
 - The head of accounting creates a desk for the treasurer before the first run.
 - The treasurer and the module's account no longer place or remove objects.
+
+Note (2026-12-07): placing and removing are already gone on `main`.
