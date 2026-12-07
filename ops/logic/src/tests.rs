@@ -125,6 +125,15 @@ fn club(status: &str) -> Fake {
             ),
         );
     }
+    f.objects.insert(
+        "desk1".into(),
+        obj(
+            DESK,
+            json!({ "name": "Treasurer" }),
+            json!({ "clerk": ["treasurer"], "room": ["room-desk"] }),
+        ),
+    );
+    f.results.insert(DESK.into(), vec!["desk1".into()]);
     f.results.insert(YEAR.into(), vec!["fy".into()]);
     f.results.insert(
         MEMBERSHIP.into(),
@@ -171,7 +180,7 @@ fn run_books_one_balanced_draft_per_paying_membership_in_one_order() {
         entries[0]["types"][ENTRY]["documentNumber"],
         "FEE-2026-M-001"
     );
-    assert_eq!(entries[0]["room"], "room-accounting");
+    assert_eq!(entries[0]["room"], "room-desk");
     let lines: Vec<&Value> = ops
         .iter()
         .filter(|o| o["op"] == "create" && o["types"][LINE].is_object())
@@ -405,4 +414,76 @@ fn the_booking_text_is_the_runs_if_given() {
         ops.iter().find(|o| o["ref"] == "e0").unwrap()["types"][ENTRY]["text"],
         "Mitgliedsbeitrag 2026 M-001"
     );
+}
+
+// --- desks
+
+#[test]
+fn run_books_in_the_room_of_the_one_desk_the_caller_reads() {
+    let f = club("planned");
+    run(&f, &json!({ "id": "run" })).unwrap();
+    let ops = ops_of(&f.orders.borrow()[0]);
+    let creates: Vec<&Value> = ops.iter().filter(|o| o["op"] == "create").collect();
+    assert_eq!(creates.len(), 6, "two entries with two lines each");
+    assert!(creates.iter().all(|o| o["room"] == "room-desk"));
+    // desks are looked up among those the caller reads, without a filter
+    assert!(
+        f.queries
+            .borrow()
+            .iter()
+            .any(|(t, w)| t == DESK && w.is_empty())
+    );
+}
+
+#[test]
+fn run_without_a_desk_refuses_before_writing() {
+    let mut f = club("planned");
+    f.results.remove(DESK);
+    let e = run(&f, &json!({ "id": "run" })).unwrap_err();
+    assert_eq!(error_id(&e), "agathe.no_desk");
+    assert!(f.orders.borrow().is_empty());
+}
+
+#[test]
+fn run_with_several_desks_names_them_unless_one_is_given() {
+    let mut f = club("planned");
+    f.objects.insert(
+        "desk2".into(),
+        obj(
+            DESK,
+            json!({ "name": "Second" }),
+            json!({ "room": ["room-desk2"] }),
+        ),
+    );
+    f.results
+        .insert(DESK.into(), vec!["desk1".into(), "desk2".into()]);
+    let e = run(&f, &json!({ "id": "run" })).unwrap_err();
+    assert_eq!(error_id(&e), "agathe.desk_ambiguous");
+    let v: Value = serde_json::from_str(&e).unwrap();
+    assert_eq!(
+        v["params"]["desks"],
+        json!([{ "id": "desk1", "name": "Treasurer" }, { "id": "desk2", "name": "Second" }])
+    );
+    assert!(f.orders.borrow().is_empty());
+    // with the desk given, its room
+    run(&f, &json!({ "id": "run", "desk": "desk2" })).unwrap();
+    let ops = ops_of(&f.orders.borrow()[0]);
+    assert!(
+        ops.iter()
+            .filter(|o| o["op"] == "create")
+            .all(|o| o["room"] == "room-desk2")
+    );
+}
+
+#[test]
+fn run_refuses_a_desk_that_is_none_or_has_no_room() {
+    let mut f = club("planned");
+    let e = run(&f, &json!({ "id": "run", "desk": "recv" })).unwrap_err();
+    assert_eq!(error_id(&e), "agathe.not_a_desk");
+    let e = run(&f, &json!({ "id": "run", "desk": "nowhere" })).unwrap_err();
+    assert_eq!(error_id(&e), "agathe.not_a_desk");
+    f.objects.get_mut("desk1").unwrap()["references"]["room"] = json!([]);
+    let e = run(&f, &json!({ "id": "run" })).unwrap_err();
+    assert_eq!(error_id(&e), "agathe.desk_without_room");
+    assert!(f.orders.borrow().is_empty());
 }
