@@ -1,6 +1,6 @@
 # 0005 — The fee run books its drafts at an accounting desk
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-05
 
 ## Context
@@ -27,3 +27,7 @@ Drafts created elsewhere would be out of the treasurer's reach.
 - The treasurer and the module's account no longer place or remove objects.
 
 Note (2026-12-07): placing and removing are already gone on `main`.
+Note (2026-12-07, later): accepted and built as decided with version 0.4.0. The desk's room is its
+end `room`; the caller no longer reads the room of the receivables account. Two more errors cover a
+`desk` that is not a readable desk (`agathe.not_a_desk`) and a desk without a visible room
+(`agathe.desk_without_room`).

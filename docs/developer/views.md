@@ -13,6 +13,6 @@ and number of entries, and the button "Book fee run", which runs `run` for that 
 
 Texts are available in English and German.
 
-## Planned for kernel 0.12
+## Planned
 
 **Planned:** pages per level as the kernel's frame offers them, and an icon for the module.

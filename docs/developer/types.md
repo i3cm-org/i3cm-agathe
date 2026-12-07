@@ -18,7 +18,3 @@ All types live in the namespace `agathe:`. Source: `i3cm/types/agathe.ts`; the n
 
 Named filters: `@planned` (fee runs with `status = 'planned'`) and `@unassigned` (fee
 classes without a revenue account, `revenueAccount.empty()`).
-
-## Planned for kernel 0.12
-
-**Planned:** no changes to the types. See [../architecture.md](../architecture.md#planned-for-kernel-012).

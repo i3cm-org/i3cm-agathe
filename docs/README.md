@@ -6,11 +6,9 @@ run turns the memberships active in a year into draft journal entries, and a dai
 whoever planned a fee run with a task. It shows how a tenant's own module builds on modules of
 others without changing them.
 
-This documentation describes the state of `main` (last release v0.3.0; `main` builds against kernel
-0.12: profiles without conditions). Changes that are planned for kernel 0.12 are marked **Planned**;
-they are proposals until the module's version for kernel 0.12 is released, and points not yet
-settled are marked as open questions. That version will require `members` 0.3.0 and `accounting`
-0.4.0.
+This documentation describes version 0.4.0 (last release v0.3.0) for kernel 0.12 with assignments
+as objects and placement rules. It requires `members` 0.3.0 and `accounting` 0.4.0. What is not
+built yet is marked **Planned**.
 
 | You want to | Read |
 |---|---|

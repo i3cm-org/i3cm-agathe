@@ -2,8 +2,9 @@
 
 ## Requirements
 
-- An i3cm instance (kernel 0.12) with the modules `members`, `accounting` (0.3.0 or later) and
-  `tasks` installed; `base` is always there.
+- An i3cm instance (kernel 0.12, with assignments as objects and placement rules) with the modules
+  `members` (0.3.0 or later), `accounting` (0.4.0 or later) and `tasks` installed; `base` is always
+  there.
 - No settings, no secrets and no services of its own. The module's code runs inside the kernel as a
   WebAssembly component; its schedule runs daily in the kernel.
 
