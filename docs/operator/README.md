@@ -2,9 +2,10 @@
 
 ## Requirements
 
-- An i3cm instance (kernel 0.12, with assignments as objects and placement rules) with the modules
-  `members` (0.3.0 or later), `accounting` (0.4.0 or later) and `tasks` installed; `base` is always
-  there.
+- An i3cm instance (kernel 0.12) with the modules `members` (0.3.0 or later), `accounting` (0.4.0 or
+  later) and `tasks` installed; `base` is always there. This version needs kernel 0.12 with
+  assignments as objects (`base:Assignment`), placement rules (`placements`), `assign` on profiles
+  and rights without a room in profiles; kernel 0.12 candidates without them refuse the module.
 - No settings, no secrets and no services of its own. The module's code runs inside the kernel as a
   WebAssembly component; its schedule runs daily in the kernel.
 
@@ -86,6 +87,6 @@ The module has no upgrade steps.
 
 When a tenant moves to kernel 0.12, the kernel does not carry over assignments of
 `agathe:treasurer`, because it includes `accounting:clerk`; the tenant administrator assigns it
-again ([../tenant-admin/README.md](../tenant-admin/README.md#moving-a-tenant-to-kernel-012)).
-
-**Planned:** the head of accounting creates a desk for the treasurer in accounting.
+again ([../tenant-admin/README.md](../tenant-admin/README.md#moving-a-tenant-to-kernel-012)). The
+head of accounting creates an accounting desk for the treasurer; without one the fee run refuses
+with `agathe.no_desk`.

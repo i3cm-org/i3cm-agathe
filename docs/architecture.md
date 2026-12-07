@@ -51,7 +51,7 @@ fee run are created in the room of the caller's accounting desk
 The profile `agathe:treasurer` (`assign: "person"`) includes `members:reader` and
 `accounting:clerk`, so the fee run works with the treasurer's rights in both modules. Like every
 clerk, the treasurer books at an accounting desk: accounting assigns its profile `accounting:desk`
-at the desk's room, and the treasurer reaches the drafts there, not those of other desks. The
+at the desk's room, and the treasurer reaches the entries there, not those of other desks. The
 treasurer also reads and writes the booking part of fee classes in the room `members`. No profile of
 `agathe` places or removes objects; `agathe` moves nothing. The module's own account `system`
 (profile `agathe:system`, `assign: "account"`) only runs the reminder schedule.

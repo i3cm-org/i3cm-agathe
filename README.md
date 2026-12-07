@@ -58,8 +58,10 @@ run beforehand with a task. The module is meant to be signed with a key of its o
 anyone can build and sign their own module.
 
 It requires `base`, `members` (0.3.0 or later), `accounting` (0.4.0 or later) and `tasks`, and
-changes none of them. Version 0.4.0 needs kernel 0.12 with assignments as objects and placement
-rules, as accounting 0.4.0 does.
+changes none of them. This version needs kernel 0.12 with assignments as objects
+(`base:Assignment`), placement rules (`placements`), `assign` on profiles and rights without a room
+in profiles; kernel 0.12 candidates without them refuse the module. This repository holds the
+declarative part (types, views, texts) and the code (`ops/`, a WebAssembly component).
 
 ## Fee runs at a desk
 
@@ -74,8 +76,7 @@ clerk and desk belong together.
 
 After the tenant moves to kernel 0.12, assign `agathe:treasurer` again (the kernel does not carry it
 over), and have the head of accounting create a desk for the treasurer. See
-[setting up a tenant](docs/tenant-admin/README.md#moving-a-tenant-to-kernel-012). This repository holds the declarative part (types, views, texts) and the code (`ops/`, a
-WebAssembly component).
+[setting up a tenant](docs/tenant-admin/README.md#moving-a-tenant-to-kernel-012).
 
 ## Documentation
 
