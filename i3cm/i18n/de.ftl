@@ -30,3 +30,11 @@ agathe-unassigned--label-_name = Beitragsklassen ohne Erlöskonto
 agathe-unassigned--label-name = Name
 agathe-unassigned--label-annualFee = Jahresbeitrag
 agathe-unassigned--label-active = Aktiv
+
+agathe-page-setup = Erlöskonten der Beitragsklassen
+agathe-page-loading = Wird geladen …
+agathe-setup-fee-class = Beitragsklasse
+agathe-setup-revenue-account = Erlöskonto
+agathe-setup-unassigned = kein Erlöskonto: ein Beitragslauf hält hier an
+agathe-setup-none = Noch keine Beitragsklassen.
+agathe-setup-truncated = Die Liste ist länger als hier gezeigt; den Rest zeigen die Sichten.

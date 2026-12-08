@@ -47,6 +47,10 @@ node $KERNEL/tools/typecat/pack.mjs $KERNEL/types . \
      --module <members> --module <accounting> --module <tasks> [--key <signing key>]
 ```
 
+The package holds the browser code of the page (`ui/agathe/`) and the icons (`i3cm/ui/icons/`,
+served as `ui/icons/`). A packer that does not know icons yet leaves them out; the views then show
+no icons.
+
 ## Signing and trust
 
 `agathe` is meant to be signed with a key of its own, not with the key of the i3cm-org modules. The

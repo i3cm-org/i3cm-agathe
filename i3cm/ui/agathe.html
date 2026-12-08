@@ -1,8 +1,15 @@
+<!-- TODO: in the view unassigned, give a fee class without a revenue account the warning signal
+     class of the colour scheme once its class names exist. No fixed colour values here. -->
 <template data-aspect="feeRuns" data-type="agathe:FeeRun">
+  <!-- TODO: mark the state with the signal class of the colour scheme once its class names exist:
+       status "planned" as in progress, "booked" as done. No fixed colour values here. -->
   <div class="agathe-fee-run">
     <div><span data-label="status"></span>: <span data-attr="status"></span></div>
     <div><span data-label="postingDate"></span>: <span data-attr="postingDate"></span></div>
     <div><span data-label="entryCount"></span>: <span data-attr="entryCount"></span></div>
     <base-action op="agathe/run" params='{"id": "{id}"}'><span data-label="runAction">Book fee run</span></base-action>
   </div>
+</template>
+<template data-page="agathe" data-name="setup" data-title="Revenue accounts of the fee classes" data-title-key="agathe-page-setup">
+  <agathe-setup></agathe-setup>
 </template>

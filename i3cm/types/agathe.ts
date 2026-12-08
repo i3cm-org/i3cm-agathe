@@ -1,12 +1,13 @@
-import { ns, requires, imprintsOn, indexed, Ref, Enum, LocalDate, Int } from "@i3cm/lib";
+import { ns, requires, imprintsOn, indexed, iconWeight, Ref, Enum, LocalDate, Int } from "@i3cm/lib";
 import { FeeClass } from "@i3cm/members";
 import { Account, JournalEntry } from "@i3cm/accounting";
 
 /**
  * The booking part of a fee class: the revenue account its fees are credited to. Every fee class
- * carries this part, also those that existed before this module was activated.
+ * carries this part, also those that existed before this module was activated. Its icon weighs
+ * less than a standalone type's, so it stands behind the icon of the fee class.
  */
-@ns("agathe") @requires(FeeClass) @imprintsOn(FeeClass)
+@ns("agathe") @requires(FeeClass) @imprintsOn(FeeClass) @iconWeight(10)
 export class FeeClassPosting {
   revenueAccount?: Ref<Account, "feeClasses">;
 }
@@ -16,7 +17,7 @@ export class FeeClassPosting {
  * journal entries, one per membership, debiting the receivables account and crediting the revenue
  * account of the membership's fee class.
  */
-@ns("agathe")
+@ns("agathe") @iconWeight(50)
 export class FeeRun {
   @indexed year!: Int;
   /** Posting date of the entries. */

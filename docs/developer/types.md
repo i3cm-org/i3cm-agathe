@@ -18,3 +18,10 @@ All types live in the namespace `agathe:`. Source: `i3cm/types/agathe.ts`; the n
 
 Named filters: `@planned` (fee runs with `status = 'planned'`) and `@unassigned` (fee
 classes without a revenue account, `revenueAccount.empty()`).
+
+## Icon weights
+
+A type carries no icon of its own; the views name the icons ([views.md](views.md#icons)). A type
+carries its icon weight (`@iconWeight`, 0 to 1000), by which the icons of an object with several
+types are ordered, the heaviest first: `agathe:FeeRun` 50, a standalone object;
+`agathe:FeeClassPosting` 10, a part of the fee class, whose icon it stands behind.

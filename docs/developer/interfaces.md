@@ -13,6 +13,8 @@ against it.
 | `tasks` | `tasks:Task` with `subject`, `status`, `origin`, `due`, `concerns`, `assignees`, and the opposite end `relatedTasks` of `concerns` to find existing reminders; the profile `tasks:worker` |
 | `base` | `base:Carrier`, read to assign the reminder to the creator of a fee run |
 
+Its views name an icon for `members:FeeClass`, from its own files.
+
 It introduces the reference ends `feeClasses` and `feeRuns` on `accounting:Account` and `feeRun` on
 `accounting:JournalEntry`. Names of different modules may be equal; in paths a name is qualified
 with its module where needed (see *Types* in the kernel's developer documentation).

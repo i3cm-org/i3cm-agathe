@@ -4,11 +4,13 @@
 
 | Part | Path | Content |
 |---|---|---|
-| Manifest | `i3cm/module.ts` | name, required modules, room, profiles, the module's own account, operations, schedule, named filters |
+| Manifest | `i3cm/module.ts` | name, colour start, required modules, room, profiles, the module's own account, operations, schedule, named filters, the page `setup` |
 | Types | `i3cm/types/agathe.ts` | `FeeClassPosting` (a part of every fee class) and `FeeRun` |
-| Aspects | `i3cm/aspects/agathe.ts` | the views `feeRuns`, `feeClasses`, `unassigned` |
+| Aspects | `i3cm/aspects/agathe.ts` | the views `feeRuns`, `feeClasses`, `unassigned`, with the icon of each type they show |
 | Texts | `i3cm/i18n/{de,en}.ftl` | labels and error texts in German and English |
-| UI templates | `i3cm/ui/agathe.html` | a snippet for a fee run, with the button "Book fee run" |
+| UI templates | `i3cm/ui/agathe.html` | a snippet for a fee run, with the button "Book fee run"; the template of the page `setup` |
+| Browser code | `i3cm/ui/agathe.ts` | the component of the page `setup`; it only reads |
+| Icons | `i3cm/ui/icons/` | SVG files for the views and types |
 | Code | `ops/` | a Cargo workspace: `logic/` (the operation and the schedule in plain Rust, tested without the kernel) and `component/` (the WebAssembly component the kernel runs) |
 
 ## A module on top of other modules
@@ -84,6 +86,10 @@ so freezing an entry does not touch it.
 ## Planned
 
 Releases are for kernel 0.12 only: the state for kernel 0.11 stays at the existing tags.
+
+**Planned:** the kernel's support for icons, icon weights and the colour start, and a field for the
+icon of a view's node; signal classes for the states once the colour scheme names them; the page
+`setup` reachable once the frame opens pages other than `main`.
 
 **Planned:** the module's own signature: the package signature stays, and the author keeps a signed list in
 addition (see [operator/README.md](operator/README.md#signing-and-trust)).

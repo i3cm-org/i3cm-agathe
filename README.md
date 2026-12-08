@@ -72,6 +72,23 @@ Without `desk` it uses the one desk the caller can read; with none it refuses wi
 of accounting creates the treasurer's desk; the treasurer's profile includes `accounting:clerk`, and
 clerk and desk belong together.
 
+## Pages, icons and colour
+
+Beside its views the module declares one page, `setup` ("Revenue accounts of the fee classes"), at
+the level of module administration, for holders of `agathe:treasurer`. It lists every fee class with
+its revenue account, those without one first, each a link to the object; the account is set in the
+views. The page only reads. The kernel's generic page for profiles offers `agathe:treasurer`. The
+frame of kernel 0.12.0 opens only a module's page `main`; it lists `setup`, which becomes reachable
+once the frame opens named pages.
+
+Each view names an icon per type it shows (`icons`), also for `members:FeeClass`; the files are in
+`i3cm/ui/icons/`, drawn in `currentColor` only. A type carries only its icon weight: 50 for
+`agathe:FeeRun`, 10 for `agathe:FeeClassPosting`, which stands behind the icon of the fee class. The
+module's first colour on the scheme's circle is 19 (`color.start`). Icons, icon weights and the
+colour start are declarations that the type check of kernel 0.12.0 does not know yet: it refuses
+them, so this state is packed only against a kernel that has them. Marking the states of fee runs
+and fee classes without a revenue account waits for the signal classes of the colour scheme.
+
 ## Upgrading from 0.3
 
 After the tenant moves to kernel 0.12, assign `agathe:treasurer` again (the kernel does not carry it
@@ -94,7 +111,9 @@ The reference documentation is in [docs/](docs/README.md):
 - `i3cm/types/` — types
 - `i3cm/aspects/` — aspects
 - `i3cm/i18n/{de,en}.ftl` — texts
-- `i3cm/ui/<namespace>.html` — UI templates
+- `i3cm/ui/<namespace>.html` — UI templates and the template of the page
+- `i3cm/ui/<namespace>.ts` — browser code of the page
+- `i3cm/ui/icons/` — icons of the views and types (SVG)
 - `ops/` — module code: `logic/` (testable without the kernel), `component/` (WebAssembly component), `wit/`
 - `docs/` — reference documentation
 

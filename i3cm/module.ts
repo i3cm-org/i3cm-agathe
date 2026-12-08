@@ -1,7 +1,12 @@
-import type { ProfileDef, FilterDef, OperationDef, ScheduleDef, CarrierDef } from "@i3cm/lib";
+import type { ProfileDef, FilterDef, OperationDef, ScheduleDef, CarrierDef, PageDef } from "@i3cm/lib";
 
 /** Customizing module of the association "Agathe": links membership fees to accounting. */
 export const module = { name: "agathe", requires: ["base", "members", "accounting", "tasks"], version: "0.4.0" };
+/**
+ * First colour of the module on the colour circle of the tenant's colour scheme; the scheme counts
+ * on from there and starts again at 0 after its last number.
+ */
+export const color = { start: 19 };
 export const rooms: string[] = ["agathe"];
 export const profiles: ProfileDef[] = [
   /**
@@ -28,3 +33,12 @@ export const filters: Record<string, FilterDef> = {
   /** Fee classes without a revenue account: a fee run would stop on them. */
   unassigned: { type: "agathe:FeeClassPosting", where: "revenueAccount.empty()" },
 };
+/**
+ * `setup` (module administration): the treasurer sees each fee class with its revenue account and
+ * the fee classes that still lack one. The page only reads; the revenue account is set in the
+ * views, and the server checks every request.
+ */
+export const pages: PageDef[] = [
+  { name: "setup", level: "moduleadmin", title: "Revenue accounts of the fee classes", titleKey: "agathe-page-setup",
+    requires: { profiles: ["treasurer"] } },
+];

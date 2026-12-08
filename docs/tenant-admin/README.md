@@ -38,6 +38,13 @@ The kernel does not carry over assignments of profiles that had a condition, dir
 after the switch, assign `agathe:treasurer` again, and have the head of accounting create a desk for
 the treasurer. For `members` and `accounting`, see their tenant administration guides.
 
+## Page
+
+The frame lists the page "Revenue accounts of the fee classes" (`setup`, module administration) for
+holders of `agathe:treasurer`. It shows each fee class with its revenue account, those without one
+first; the account is set in the view "Fee classes and revenue accounts". With kernel 0.12.0 the
+frame opens only the page `main` of a module; `setup` is listed but not yet opened.
+
 ## First steps
 
 1. In `accounting`: the chart of accounts has a receivables account (marked with `openItems` if open

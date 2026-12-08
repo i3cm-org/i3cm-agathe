@@ -1,0 +1,34 @@
+# 0009 — The setup page only reads; views name the icons, types carry the weight
+
+- Status: accepted
+- Date: 2026-12-08
+
+## Context
+
+The kernel lets a module declare pages per level of its frame, and the colour scheme brings icons, a
+colour per module and signal classes for states. The treasurer needs one place to see which fee
+classes still lack a revenue account; a fee class carries the module's part `FeeClassPosting`, so
+one object shows two types.
+
+## Decision
+
+1. One page, `setup`, at the level of module administration, shown to holders of
+   `agathe:treasurer`. It lists the fee classes with their revenue accounts, those without one
+   first, and links to the objects. It only reads; the account is set in the views.
+2. No work page: the treasurer works in the views.
+3. Each view names the icon of every type it shows, also for `members:FeeClass`, from the module's
+   own files. `FeeRun` weighs 50, `FeeClassPosting` 10, so the posting's icon stands behind the fee
+   class's.
+4. The module's first colour on the scheme's circle is 19. No fixed colour values; the states get
+   the scheme's signal classes once it names them.
+
+## Alternatives considered
+
+- **Setting the revenue account on the page:** a second way to write next to the views.
+- **Relying on the icon of `members` for the fee class:** a view names icons only from its own
+  package.
+
+## Consequences
+
+- The page is listed but reachable only once the frame opens named pages.
+- Icons, icon weights and the colour start need a kernel that knows them.
