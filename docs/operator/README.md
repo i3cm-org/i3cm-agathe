@@ -47,9 +47,9 @@ node $KERNEL/tools/typecat/pack.mjs $KERNEL/types . \
      --module <members> --module <accounting> --module <tasks> [--key <signing key>]
 ```
 
-The package holds the browser code of the page (`ui/agathe/`) and the icons (`i3cm/ui/icons/`,
-served as `ui/icons/`). A packer that does not know icons yet leaves them out; the views then show
-no icons.
+The package holds the browser code of the page (`ui/agathe/`), and the icons (`i3cm/ui/icons/`, served as `ui/icons/`) once the kernel knows icons. Kernel 0.12.0 does
+not: its type check refuses `icons` and `@iconWeight`, and its packer does not take the icon files
+into the package.
 
 ## Signing and trust
 

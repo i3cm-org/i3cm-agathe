@@ -30,5 +30,5 @@ one object shows two types.
 
 ## Consequences
 
-- The page is listed but reachable only once the frame opens named pages.
+- The server lists the page; it is reachable only once the frame opens named pages.
 - Icons, icon weights and the colour start need a kernel that knows them.

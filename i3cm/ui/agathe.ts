@@ -9,6 +9,13 @@ interface Summary {
   displayName: string;
 }
 
+/** Runs `f` over `items` with at most `limit` requests at a time; results in the order of `items`. */
+async function inBatches<T, R>(items: T[], f: (item: T) => Promise<R>, limit = 8): Promise<R[]> {
+  const out: R[] = [];
+  for (let i = 0; i < items.length; i += limit) out.push(...(await Promise.all(items.slice(i, i + limit).map(f))));
+  return out;
+}
+
 /** The text of an error answer, with its hint where the server gives one. */
 function errorText(e: unknown): string {
   const err = e as { description?: string | null; hint?: string | null; message?: string };
@@ -38,8 +45,8 @@ class Setup extends I3cmElement {
     this.replaceChildren(el("p", { class: "agathe-status" }, this.t("agathe-page-loading")));
     try {
       const classes = await fetchAll<Summary>(this.api, "/v1/types/agathe%3AFeeClassPosting/objects");
-      const accounts = await Promise.all(classes.items.map((c) =>
-        fetchAll<Summary>(this.api, `/v1/objects/${encodeURIComponent(c.id)}/ends/revenueAccount`)));
+      const accounts = await inBatches(classes.items, (c) =>
+        fetchAll<Summary>(this.api, `/v1/objects/${encodeURIComponent(c.id)}/ends/revenueAccount`));
       const rows = classes.items.map((c, i) => ({ feeClass: c, account: accounts[i].items[0] ?? null }));
       rows.sort((a, b) => Number(a.account !== null) - Number(b.account !== null));
       const truncated = classes.truncated;

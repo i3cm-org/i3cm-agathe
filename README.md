@@ -77,16 +77,18 @@ clerk and desk belong together.
 Beside its views the module declares one page, `setup` ("Revenue accounts of the fee classes"), at
 the level of module administration, for holders of `agathe:treasurer`. It lists every fee class with
 its revenue account, those without one first, each a link to the object; the account is set in the
-views. The page only reads. The kernel's generic page for profiles offers `agathe:treasurer`. The
-frame of kernel 0.12.0 opens only a module's page `main`; it lists `setup`, which becomes reachable
-once the frame opens named pages.
+views. The page only reads. The server lists the pages a caller may see (`GET /v1/ui/pages`). The
+frame of kernel 0.12.0 does not read that list yet and opens only a module's page `main`; `setup`
+becomes reachable once it opens named pages. The generic page for profiles the kernel plans, not in
+the kernel yet, is to offer `agathe:treasurer`.
 
 Each view names an icon per type it shows (`icons`), also for `members:FeeClass`; the files are in
 `i3cm/ui/icons/`, drawn in `currentColor` only. A type carries only its icon weight: 50 for
 `agathe:FeeRun`, 10 for `agathe:FeeClassPosting`, which stands behind the icon of the fee class. The
 module's first colour on the scheme's circle is 19 (`color.start`). Icons, icon weights and the
-colour start are declarations that the type check of kernel 0.12.0 does not know yet: it refuses
-them, so this state is packed only against a kernel that has them. Marking the states of fee runs
+colour start are declarations kernel 0.12.0 does not know yet: its type check refuses `icons` and
+`@iconWeight`, and its packer does not take `i3cm/ui/icons/` into the package. This state is
+therefore checked and packed only against a kernel that knows them. Marking the states of fee runs
 and fee classes without a revenue account waits for the signal classes of the colour scheme.
 
 ## Upgrading from 0.3

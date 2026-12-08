@@ -40,10 +40,11 @@ the treasurer. For `members` and `accounting`, see their tenant administration g
 
 ## Page
 
-The frame lists the page "Revenue accounts of the fee classes" (`setup`, module administration) for
-holders of `agathe:treasurer`. It shows each fee class with its revenue account, those without one
+The server lists the page "Revenue accounts of the fee classes" (`setup`, module administration)
+to holders of `agathe:treasurer` (`GET /v1/ui/pages`). It shows each fee class with its revenue account, those without one
 first; the account is set in the view "Fee classes and revenue accounts". With kernel 0.12.0 the
-frame opens only the page `main` of a module; `setup` is listed but not yet opened.
+frame does not read that list yet and opens only the page `main` of a module; `setup` is not
+reachable there yet.
 
 ## First steps
 
