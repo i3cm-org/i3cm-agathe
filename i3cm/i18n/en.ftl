@@ -1,7 +1,9 @@
 agathe-FeeClassPosting-name = { $name }
 agathe-FeeClassPosting-description = Revenue account of a fee class
+agathe-FeeClassPosting--view-description = Revenue account of the fee class
 agathe-FeeRun-name = Fee run { $year }
 agathe-FeeRun-description = Annual fee run
+agathe-FeeRun--view-description = Fee run for { $year }, posting date { $postingDate }
 agathe-FeeRun-status-planned = Planned
 agathe-FeeRun-status-booked = Booked
 
@@ -30,3 +32,11 @@ agathe-unassigned--label-_name = Fee classes without revenue account
 agathe-unassigned--label-name = Name
 agathe-unassigned--label-annualFee = Annual fee
 agathe-unassigned--label-active = Active
+
+agathe-page-setup = Revenue accounts of the fee classes
+agathe-page-loading = Loading …
+agathe-setup-fee-class = Fee class
+agathe-setup-revenue-account = Revenue account
+agathe-setup-unassigned = no revenue account: a fee run stops here
+agathe-setup-none = No fee classes yet.
+agathe-setup-truncated = The list is longer than shown here; open the views for the rest.

@@ -4,11 +4,13 @@
 
 | Part | Path | Content |
 |---|---|---|
-| Manifest | `i3cm/module.ts` | name, required modules, room, profiles, the module's own account, operations, schedule, named filters |
+| Manifest | `i3cm/module.ts` | name, colour start number, required modules, room, profiles, the module's own account, operations, schedule, named filters, the page `setup` |
 | Types | `i3cm/types/agathe.ts` | `FeeClassPosting` (a part of every fee class) and `FeeRun` |
-| Aspects | `i3cm/aspects/agathe.ts` | the views `feeRuns`, `feeClasses`, `unassigned` |
+| Aspects | `i3cm/aspects/agathe.ts` | the views `feeRuns`, `feeClasses`, `unassigned`, with the icon of each type they show |
 | Texts | `i3cm/i18n/{de,en}.ftl` | labels and error texts in German and English |
-| UI templates | `i3cm/ui/agathe.html` | a snippet for a fee run, with the button "Book fee run" |
+| UI templates | `i3cm/ui/agathe.html` | a snippet for a fee run, with the button "Book fee run"; the template of the page `setup` |
+| Browser code | `i3cm/ui/agathe.ts` | the component of the page `setup`; it only reads |
+| Icons | `i3cm/ui/icons/` | SVG icons of the types |
 | Code | `ops/` | a Cargo workspace: `logic/` (the operation and the schedule in plain Rust, tested without the kernel) and `component/` (the WebAssembly component the kernel runs) |
 
 ## A module on top of other modules
@@ -43,15 +45,18 @@ accounting:JournalEntry (drafts, one per membership)      tasks:Task (reminder, 
 | `agathe` | fee runs and their reminder tasks |
 
 The booking part of a fee class lives with the fee class in the room `members`; the entries of a
-fee run are created in the room of the receivables account.
+fee run are created in the room of the caller's accounting desk
+([decision 0005](decisions/0005-fee-run-books-at-a-desk.md)).
 
 ## Rights and the module's own account
 
-The profile `agathe:treasurer` includes `members:reader` and `accounting:clerk`, so the fee run
-works with the treasurer's rights in both modules. For now this reaches every journal entry in
-the room `accounting`, not only the entries of fee runs, until accounting has rooms per desk. The
-treasurer does not place or remove fee runs; `agathe` moves no objects. The module's own account
-`system` (profile `agathe:system`) only runs the reminder schedule.
+The profile `agathe:treasurer` (`assign: "person"`) includes `members:reader` and
+`accounting:clerk`, so the fee run works with the treasurer's rights in both modules. Like every
+clerk, the treasurer books at an accounting desk: accounting assigns its profile `accounting:desk`
+at the desk's room, and the treasurer reaches the entries there, not those of other desks. The
+treasurer also reads and writes the booking part of fee classes in the room `members`. No profile of
+`agathe` places or removes objects; `agathe` moves nothing. The module's own account `system`
+(profile `agathe:system`, `assign: "account"`) only runs the reminder schedule.
 
 ## Signing
 
@@ -66,9 +71,10 @@ Requires `base`, `members`, `accounting` and `tasks`.
 
 - `members`: memberships, members and fee classes; `agathe:FeeClassPosting` is a part of
   every `members:FeeClass`.
-- `accounting`, from version 0.3.0: accounts, fiscal years, journal entries and
+- `accounting`, from version 0.5.0: accounts, fiscal years, desks, journal entries and
   lines; the fee entries use its attributes `dueDate`, `serviceStart` and `serviceEnd`
   and its type `accounting:Debtor`.
+- `members`, from version 0.3.0.
 - `tasks`: the reminder is a `tasks:Task`.
 
 ## Frozen entries
@@ -77,14 +83,12 @@ With accounting 0.4.0, finalized entries are frozen by accounting. No type of `a
 A fee run stays linked to its entries after they are finalized: the link is held by the fee run,
 so freezing an entry does not touch it.
 
-## Planned for kernel 0.12
+## Planned
 
-Kernel 0.12 takes rights only from rooms. **Planned** (proposals), not yet on `main`:
+Releases are for kernel 0.12 only: the state for kernel 0.11 stays at the existing tags.
 
-- The fee run creates its draft entries in the room of an accounting desk, chosen by the caller or
-  found as the one desk the caller can read
-  ([decision 0005](decisions/0005-fee-run-books-at-a-desk.md)).
-- Releases for kernel 0.12 only: the state for kernel 0.11 stays at the existing tags.
+**Planned:** classes for the states once the colour scheme names them; the page `setup` in the
+module administration once the frame places pages from the server's list.
 
-The module's own signature: the package signature stays, and the author keeps a signed list in
+**Planned:** the module's own signature: the package signature stays, and the author keeps a signed list in
 addition (see [operator/README.md](operator/README.md#signing-and-trust)).

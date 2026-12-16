@@ -2,8 +2,9 @@
 
 ## Requirements
 
-- An i3cm instance (kernel 0.12) with the modules `members`, `accounting` (0.3.0 or later) and
-  `tasks` installed; `base` is always there.
+- An i3cm instance with kernel 0.12.6 or later (`minKernel` in `i3cm/module.ts`; an older kernel
+  refuses to install the package, `module.kernel_too_old`) and the modules `members` (0.3.0 or
+  later), `accounting` (0.5.0 or later) and `tasks` installed; `base` is always there.
 - No settings, no secrets and no services of its own. The module's code runs inside the kernel as a
   WebAssembly component; its schedule runs daily in the kernel.
 
@@ -45,6 +46,11 @@ node $KERNEL/tools/typecat/pack.mjs $KERNEL/types . \
      --module <members> --module <accounting> --module <tasks> [--key <signing key>]
 ```
 
+The package holds the browser code of the page (`ui/agathe/`) and the checked icons of
+`i3cm/ui/icons/` (`ui/agathe/icons/`, served under `/v1/ui/modules/agathe/icons/`). The server lists
+the page (`GET /v1/ui/pages`); the frame of kernel 0.12.6 does not read that list yet and opens the
+module's first page template, `setup`, from a header button.
+
 ## Signing and trust
 
 `agathe` is meant to be signed with a key of its own, not with the key of the i3cm-org modules. The
@@ -85,6 +91,6 @@ The module has no upgrade steps.
 
 When a tenant moves to kernel 0.12, the kernel does not carry over assignments of
 `agathe:treasurer`, because it includes `accounting:clerk`; the tenant administrator assigns it
-again ([../tenant-admin/README.md](../tenant-admin/README.md#moving-a-tenant-to-kernel-012)).
-
-**Planned:** the head of accounting creates a desk for the treasurer in accounting.
+again ([../tenant-admin/README.md](../tenant-admin/README.md#moving-a-tenant-to-kernel-012)). The
+head of accounting creates an accounting desk for the treasurer; without one the fee run refuses
+with `agathe.no_desk`.

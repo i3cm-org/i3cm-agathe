@@ -20,4 +20,4 @@ jobs:
       public: false
       rust-toolchain: stable
       typecat: false                     # needs the packages of members, accounting and tasks
-      kernel-ref: v0.12.0
+      kernel-ref: v0.12.6

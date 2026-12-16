@@ -19,6 +19,10 @@ All types live in the namespace `agathe:`. Source: `i3cm/types/agathe.ts`; the n
 Named filters: `@planned` (fee runs with `status = 'planned'`) and `@unassigned` (fee
 classes without a revenue account, `revenueAccount.empty()`).
 
-## Planned for kernel 0.12
+## Icon weights
 
-**Planned:** no changes to the types. See [../architecture.md](../architecture.md#planned-for-kernel-012).
+Each type has a default view (`@defaultView`) with its icon and its view
+([views.md](views.md#icons)); a view may name another icon for a type inside it. A type carries its
+icon weight (`@iconWeight`, 0 to 1000), by which the icons of an object with several
+types are ordered, the heaviest first: `agathe:FeeRun` 50, a standalone object;
+`agathe:FeeClassPosting` 10, a part of the fee class, whose icon it stands behind.

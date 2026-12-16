@@ -5,8 +5,13 @@ in `i3cm/module.ts`. The operation runs with the caller's rights.
 
 ## Fee run
 
-`POST /v1/modules/agathe/ops/run` with `{ "id": "<fee run>" }`, or the button "Book fee
-run" on a fee run, books a planned fee run in one order:
+`POST /v1/modules/agathe/ops/run` with `{ "id": "<fee run>", "desk"?: "<desk>" }`, or the button
+"Book fee run" on a fee run, books a planned fee run in one order, at an accounting desk:
+
+- The drafts are created in the room of an accounting desk (`accounting:Desk`, its end `room`), in
+  the caller's identity. With `desk`, that desk; without it, the one desk the caller can read.
+  The caller needs the clerk's rights there: `accounting:clerk` at the room `accounting` and the
+  desk's profile, which accounting assigns to the desk's clerk.
 
 - It takes the memberships active in the run's year: entry on or before 31 December,
   and no exit or an exit on or after 1 January of that year.
@@ -18,7 +23,7 @@ run" on a fee run, books a planned fee run in one order:
   `<bookingText> <year> <member number>`, with `Membership fee` in place of an empty
   booking text. If the member cannot be read or is not a `members:Member`, the ID of the
   membership stands in place of the member number. The entry is linked to the fiscal year of
-  that year and to the run (`entries`), and created in the room of the receivables account.
+  that year and to the run (`entries`), and created in the room of the desk.
 - The entry is due on the run's posting date (`dueDate`), and its service period is the
   run's year: `serviceStart` 1 January, `serviceEnd` 31 December.
 - If the member's person object carries `accounting:Debtor` (billing data), the entry
@@ -41,6 +46,10 @@ changed after the operation read it.
 |---|---|---|
 | `agathe.missing_id` | 400 | no `id` given |
 | `agathe.not_a_fee_run` | 404 | the object is not a fee run |
+| `agathe.no_desk` | 422 | no `desk` given and the caller reads no accounting desk; the head of accounting creates one |
+| `agathe.desk_ambiguous` | 422 | no `desk` given and the caller reads several desks; `params.desks` names them (`id`, `name`, at most 10) |
+| `agathe.not_a_desk` | 404 | `desk` is not an accounting desk the caller can read |
+| `agathe.desk_without_room` | 409 | the desk has no room the caller can see |
 | `agathe.already_booked` | 409 | the run is not `planned` |
 | `agathe.no_fiscal_year` | 422 | accounting has no fiscal year for the run's year |
 | `agathe.no_revenue_account` | 422 | the fee class of a membership active in the run's year has no revenue account, also when its fee is zero; `params` name the fee class. A fee class no such membership uses does not stop the run. The view "Fee classes without revenue account" lists all fee classes without one. |
@@ -84,14 +93,8 @@ Errors of the module carry `error_id`, `description`, `hint`, `params` and an HT
 `status`. An operation name the component does not know answers
 `agathe.unknown_operation` (404).
 
-## Planned for kernel 0.12
+## Planned
 
-**Planned**, not yet on `main`:
-
-- `run` takes an optional `desk`: the draft entries are created in the room of an accounting desk,
-  still in the caller's identity. Without `desk`, the operation uses the one desk the caller can
-  read. With none it refuses with `agathe.no_desk`, with several with `agathe.desk_ambiguous`,
-  naming the desks. This is a proposal (see decision 0005).
-- The reminder keeps creating its tasks in the room `agathe`; how they are assigned follows the
-  tasks module on kernel 0.12.
+The reminder keeps creating its tasks in the room `agathe`. **Planned:** how they are assigned
+follows the tasks module on kernel 0.12.
 

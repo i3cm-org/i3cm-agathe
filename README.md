@@ -57,9 +57,48 @@ memberships active in a year into draft journal entries. A schedule reminds whoe
 run beforehand with a task. The module is meant to be signed with a key of its own, to show that
 anyone can build and sign their own module.
 
-It requires `base`, `members`, `accounting` (0.3.0 or later) and `tasks`, and changes none of
-them. This repository holds the declarative part (types, views, texts) and the code (`ops/`, a
-WebAssembly component).
+It requires `base`, `members` (0.3.0 or later), `accounting` (0.5.0 or later) and `tasks`, and
+changes none of them. It needs kernel 0.12.6 or later (`minKernel`), which has assignments as
+objects (`base:Assignment`), placement rules, `assign` on profiles, rights without a room, pages,
+default views and icons. This repository holds the
+declarative part (types, views, texts) and the code (`ops/`, a WebAssembly component).
+
+## Fee runs at a desk
+
+Accounting 0.5.0 keeps drafts in rooms per desk. A fee run books its drafts in the room of an
+accounting desk, in the caller's identity: `run` takes `{"id": "<fee run>", "desk"?: "<desk>"}`.
+Without `desk` it uses the one desk the caller can read; with none it refuses with `agathe.no_desk`
+(422), with several with `agathe.desk_ambiguous` (422), naming the desks in `params.desks`. The head
+of accounting creates the treasurer's desk; the treasurer's profile includes `accounting:clerk`, and
+clerk and desk belong together.
+
+## Pages, icons and colour
+
+Beside its views the module declares one page, `setup` ("Revenue accounts of the fee classes"), at
+the level of module administration, for holders of `agathe:treasurer`. It lists every fee class with
+its revenue account, those without one first, each a link to the object; the account is set in the
+views. The page only reads. The server lists the pages a caller may see (`GET /v1/ui/pages`). The
+frame of kernel 0.12.6 does not read that list yet: it shows a header button for each page template
+of a module and opens the module's first template, so `setup` opens from a header button, shown to
+everyone who uses the system; the server still checks every request, and a caller without the
+treasurer's rights sees the error. The generic page for profiles the kernel plans, not in its frame
+yet, is to offer `agathe:treasurer`.
+
+Both types have a default view with their icon (`@defaultView`), so they show with it in search
+hits and mixed lists and link to their view. Each view also names an icon per type it shows
+(`icons`), including `members:FeeClass`; inside the view it replaces the type's own one. The files
+are in `i3cm/ui/icons/`, drawn in `currentColor` only; the packer carries them in the package. The
+icon weight orders an object's icons, highest first: 50 for `agathe:FeeRun`, 10 for
+`agathe:FeeClassPosting`, which stands behind the icon of the fee class. The module's first colour
+on the scheme's circle is 19 (`color.start`). Marking the states of fee runs and fee classes without
+a revenue account waits for classes for states: the colour scheme of kernel 0.12.6 names none
+yet.
+
+## Upgrading from 0.3
+
+After the tenant moves to kernel 0.12, assign `agathe:treasurer` again (the kernel does not carry it
+over), and have the head of accounting create a desk for the treasurer. See
+[setting up a tenant](docs/tenant-admin/README.md#moving-a-tenant-to-kernel-012).
 
 ## Documentation
 
@@ -77,7 +116,9 @@ The reference documentation is in [docs/](docs/README.md):
 - `i3cm/types/` — types
 - `i3cm/aspects/` — aspects
 - `i3cm/i18n/{de,en}.ftl` — texts
-- `i3cm/ui/<namespace>.html` — UI templates
+- `i3cm/ui/<namespace>.html` — UI templates and the template of the page
+- `i3cm/ui/<namespace>.ts` — browser code of the page
+- `i3cm/ui/icons/` — icons of the types (SVG)
 - `ops/` — module code: `logic/` (testable without the kernel), `component/` (WebAssembly component), `wit/`
 - `docs/` — reference documentation
 

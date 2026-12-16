@@ -3,8 +3,9 @@
 //! connection.
 //!
 //! A fee run books the annual fee of every membership active in its year as a draft journal entry
-//! (debit receivables, credit the revenue account of the fee class), all in one order. The schedule
-//! `remind` creates one task per planned fee run whose reminder date has come.
+//! (debit receivables, credit the revenue account of the fee class), all in one order, in the room
+//! of the caller's accounting desk. The schedule `remind` creates one task per planned fee run whose
+//! reminder date has come.
 
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
@@ -18,6 +19,7 @@ pub const ENTRY: &str = "accounting:JournalEntry";
 pub const LINE: &str = "accounting:JournalLine";
 pub const YEAR: &str = "accounting:FiscalYear";
 pub const DEBTOR: &str = "accounting:Debtor";
+pub const DESK: &str = "accounting:Desk";
 pub const TASK: &str = "tasks:Task";
 
 /// Marks the reminder tasks of this module in `origin`.
@@ -73,12 +75,16 @@ fn all_ends(host: &dyn Host, id: &str, end: &str) -> Result<Vec<String>, String>
     }
 }
 
-/// All IDs of objects of a type matching `where`, page by page, at most `budget`.
+/// All IDs of objects of a type matching `where` (all readable ones if empty), page by page, at most
+/// `budget`.
 fn query_ids(host: &dyn Host, t: &str, filter: &str, budget: usize) -> Result<Vec<String>, String> {
     let mut out = vec![];
     let mut after = Value::Null;
     loop {
-        let mut q = json!({ "where": filter, "limit": 100 });
+        let mut q = json!({ "limit": 100 });
+        if !filter.is_empty() {
+            q["where"] = json!(filter);
+        }
         if !after.is_null() {
             q["after"] = after.clone();
         }
@@ -155,7 +161,76 @@ fn fee_of(host: &dyn Host, class: &str) -> Result<Fee, String> {
     })
 }
 
-/// Operation `run` (`{"id"}` of a fee run): books the run in one order.
+/// Most desks `agathe.desk_ambiguous` names.
+pub const DESKS_NAMED: usize = 10;
+
+fn desk_name(view: &Value) -> Value {
+    part(view, DESK)
+        .and_then(|d| d.get("name"))
+        .cloned()
+        .unwrap_or(Value::Null)
+}
+
+/// The room the drafts of a run are created in: the room of the desk given, or of the one desk the
+/// caller reads.
+fn desk_room(host: &dyn Host, params: &Value) -> Result<String, String> {
+    let desk = match param(params, "desk") {
+        Some(desk) => desk.to_string(),
+        None => {
+            let desks = query_ids(host, DESK, "", DESKS_NAMED)?;
+            match desks.as_slice() {
+                [] => {
+                    return Err(error(
+                        "agathe.no_desk",
+                        422,
+                        "you have no accounting desk to book the fee run at",
+                        "Ask the head of accounting to create a desk for you, then start the run again.",
+                        json!({}),
+                    ));
+                }
+                [one] => one.clone(),
+                several => {
+                    let named: Vec<Value> = several
+                        .iter()
+                        .map(|d| {
+                            let name = host.get(d).map(|v| desk_name(&v)).unwrap_or(Value::Null);
+                            json!({ "id": d, "name": name })
+                        })
+                        .collect();
+                    return Err(error(
+                        "agathe.desk_ambiguous",
+                        422,
+                        "you have several accounting desks; the run does not know which to book at",
+                        "Start the run again and pass the desk: {\"id\": \"<fee run>\", \"desk\": \"<desk>\"}.",
+                        json!({ "desks": named }),
+                    ));
+                }
+            }
+        }
+    };
+    let view = host.get(&desk).ok().filter(|v| part(v, DESK).is_some());
+    let Some(view) = view else {
+        return Err(error(
+            "agathe.not_a_desk",
+            404,
+            "the desk is not an accounting desk you can read",
+            "Pass the ID of an accounting:Desk of yours, or leave `desk` out.",
+            json!({ "desk": desk }),
+        ));
+    };
+    first_end(&view, "room").ok_or_else(|| {
+        error(
+            "agathe.desk_without_room",
+            409,
+            "the desk has no room yet",
+            "Ask the head of accounting to check the desk, then start the run again.",
+            json!({ "desk": desk, "name": desk_name(&view) }),
+        )
+    })
+}
+
+/// Operation `run` (`{"id", "desk"?}` of a fee run): books the run in one order, as drafts in the
+/// room of an accounting desk (see `desk_room`), in the caller's identity.
 pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
     let Some(id) = param(params, "id") else {
         return Err(error(
@@ -203,11 +278,8 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
         .to_string();
     let receivables = first_end(&view, "receivablesAccount")
         .ok_or_else(|| internal("the fee run has no receivables account"))?;
-    // entries are created where the receivables account lies: the accounting room
-    let room = host.get(&receivables)?["room"]
-        .as_str()
-        .map(String::from)
-        .ok_or_else(|| internal("the receivables account has no room"))?;
+    // entries are created in the room of the caller's desk
+    let room = desk_room(host, params)?;
 
     let years = query_ids(host, YEAR, &format!("year = {year}"), 1)?;
     let Some(fiscal_year) = years.first() else {
