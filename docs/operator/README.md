@@ -4,7 +4,7 @@
 
 - An i3cm instance with kernel 0.12.6 or later (`minKernel` in `i3cm/module.ts`; an older kernel
   refuses to install the package, `module.kernel_too_old`) and the modules `members` (0.3.0 or
-  later), `accounting` (0.4.0 or later) and `tasks` installed; `base` is always there.
+  later), `accounting` (0.5.0 or later) and `tasks` installed; `base` is always there.
 - No settings, no secrets and no services of its own. The module's code runs inside the kernel as a
   WebAssembly component; its schedule runs daily in the kernel.
 

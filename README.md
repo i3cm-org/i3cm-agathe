@@ -57,7 +57,7 @@ memberships active in a year into draft journal entries. A schedule reminds whoe
 run beforehand with a task. The module is meant to be signed with a key of its own, to show that
 anyone can build and sign their own module.
 
-It requires `base`, `members` (0.3.0 or later), `accounting` (0.4.0 or later) and `tasks`, and
+It requires `base`, `members` (0.3.0 or later), `accounting` (0.5.0 or later) and `tasks`, and
 changes none of them. It needs kernel 0.12.6 or later (`minKernel`), which has assignments as
 objects (`base:Assignment`), placement rules, `assign` on profiles, rights without a room, pages,
 default views and icons. This repository holds the
@@ -65,7 +65,7 @@ declarative part (types, views, texts) and the code (`ops/`, a WebAssembly compo
 
 ## Fee runs at a desk
 
-Accounting 0.4.0 keeps drafts in rooms per desk. A fee run books its drafts in the room of an
+Accounting 0.5.0 keeps drafts in rooms per desk. A fee run books its drafts in the room of an
 accounting desk, in the caller's identity: `run` takes `{"id": "<fee run>", "desk"?: "<desk>"}`.
 Without `desk` it uses the one desk the caller can read; with none it refuses with `agathe.no_desk`
 (422), with several with `agathe.desk_ambiguous` (422), naming the desks in `params.desks`. The head
