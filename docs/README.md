@@ -7,9 +7,8 @@ whoever planned a fee run with a task. It shows how a tenant's own module builds
 others without changing them.
 
 This documentation describes version 0.4.0 (last release v0.3.0). It requires `members` 0.3.0 and
-`accounting` 0.4.0. This version needs kernel 0.12 with assignments as objects (`base:Assignment`),
-placement rules (`placements`), `assign` on profiles and rights without a room in profiles; kernel
-0.12 candidates without them refuse the module. What is not built yet is marked **Planned**.
+`accounting` 0.4.0, and kernel 0.12.6 or later (`minKernel`); an older kernel refuses to install the
+package. What is not built yet is marked **Planned**.
 
 | You want to | Read |
 |---|---|

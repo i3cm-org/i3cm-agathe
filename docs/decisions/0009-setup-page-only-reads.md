@@ -1,6 +1,9 @@
 # 0009 — The setup page only reads; views name the icons, types carry the weight
 
-- Status: accepted
+- Status: accepted; point 3 extended by [0010](0010-types-bring-a-default-view.md)
+- Note (2026-12-16): on kernel 0.12.6 the server lists the page to holders of `agathe:treasurer`;
+  its frame does not read that list yet and shows the page as a header button to everyone who uses
+  the system. The server checks every request the page makes.
 - Date: 2026-12-08
 
 ## Context

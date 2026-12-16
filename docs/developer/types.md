@@ -21,7 +21,8 @@ classes without a revenue account, `revenueAccount.empty()`).
 
 ## Icon weights
 
-A type carries no icon of its own; the views name the icons ([views.md](views.md#icons)). A type
-carries its icon weight (`@iconWeight`, 0 to 1000), by which the icons of an object with several
+Each type has a default view (`@defaultView`) with its icon and its view
+([views.md](views.md#icons)); a view may name another icon for a type inside it. A type carries its
+icon weight (`@iconWeight`, 0 to 1000), by which the icons of an object with several
 types are ordered, the heaviest first: `agathe:FeeRun` 50, a standalone object;
 `agathe:FeeClassPosting` 10, a part of the fee class, whose icon it stands behind.

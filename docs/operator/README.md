@@ -2,10 +2,9 @@
 
 ## Requirements
 
-- An i3cm instance (kernel 0.12) with the modules `members` (0.3.0 or later), `accounting` (0.4.0 or
-  later) and `tasks` installed; `base` is always there. This version needs kernel 0.12 with
-  assignments as objects (`base:Assignment`), placement rules (`placements`), `assign` on profiles
-  and rights without a room in profiles; kernel 0.12 candidates without them refuse the module.
+- An i3cm instance with kernel 0.12.6 or later (`minKernel` in `i3cm/module.ts`; an older kernel
+  refuses to install the package, `module.kernel_too_old`) and the modules `members` (0.3.0 or
+  later), `accounting` (0.4.0 or later) and `tasks` installed; `base` is always there.
 - No settings, no secrets and no services of its own. The module's code runs inside the kernel as a
   WebAssembly component; its schedule runs daily in the kernel.
 
@@ -47,12 +46,10 @@ node $KERNEL/tools/typecat/pack.mjs $KERNEL/types . \
      --module <members> --module <accounting> --module <tasks> [--key <signing key>]
 ```
 
-The package holds the browser code of the page (`ui/agathe/`) and the icons (`i3cm/ui/icons/`,
-served as `ui/icons/`). Pages, icons on views, icon weights on types and the colour start need a
-kernel later than 0.12.0: kernel 0.12.0 has no pages (`pages`, `GET /v1/ui/pages`), its type check
-refuses `icons` and `@iconWeight`, and its packer does not take `i3cm/ui/icons/` into the package.
-This state is therefore checked and packed only against a kernel that has them. The server of such a
-kernel lists the pages (`GET /v1/ui/pages`); its frame opens only a module's page `main`.
+The package holds the browser code of the page (`ui/agathe/`) and the checked icons of
+`i3cm/ui/icons/` (`ui/agathe/icons/`, served under `/v1/ui/modules/agathe/icons/`). The server lists
+the page (`GET /v1/ui/pages`); the frame of kernel 0.12.6 does not read that list yet and opens the
+module's first page template, `setup`, from a header button.
 
 ## Signing and trust
 

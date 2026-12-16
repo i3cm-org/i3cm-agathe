@@ -87,9 +87,8 @@ so freezing an entry does not touch it.
 
 Releases are for kernel 0.12 only: the state for kernel 0.11 stays at the existing tags.
 
-**Planned:** the kernel's support for icons, icon weights and the colour start, and a field for the
-icon of a view's node; signal classes for the states once the colour scheme names them; the page
-`setup` reachable once the frame opens pages other than `main`.
+**Planned:** classes for the states once the colour scheme names them; the page `setup` in the
+module administration once the frame places pages from the server's list.
 
 **Planned:** the module's own signature: the package signature stays, and the author keeps a signed list in
 addition (see [operator/README.md](operator/README.md#signing-and-trust)).

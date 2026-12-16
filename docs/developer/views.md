@@ -24,15 +24,27 @@ Declared in `pages` of `i3cm/module.ts`; its body is the template
 | `setup` | `moduleadmin` | profile `treasurer` | `<agathe-setup>` | the list of `agathe:FeeClassPosting` and the end `revenueAccount` of each |
 
 The page only reads; fee classes without a revenue account come first. Names link to the object in
-the frame (`objectHref`), where the revenue account is set. The server of a kernel later than 0.12.0
-lists it (`GET /v1/ui/pages`); its frame does not read that list yet and opens only a module's page
+the frame (`objectHref`), where the revenue account is set. The server lists it to holders of the
+profile (`GET /v1/ui/pages`). The frame of kernel 0.12.6 does not read that list yet: it shows a
+header button for each page template of a module and opens the module's first template, here
+`setup`, for everyone who uses the system. The module declares no `work` page, so it needs no
 `main`.
 
 ## Icons
 
-Each view names an icon per type it shows; an object with several types shows the icons side by
-side, ordered by the types' icon weight ([types.md](types.md#icon-weights)). The files are in
-`i3cm/ui/icons/`.
+Each type has a default view (`@defaultView`, [types.md](types.md#icon-weights)) with its icon and
+its view; search hits and mixed lists show it, with the description
+`agathe-<Type>--view-description`:
+
+| Type | Default view icon | Opens in |
+|---|---|---|
+| `agathe:FeeRun` | `fee-run.svg` | `feeRuns` |
+| `agathe:FeeClassPosting` | `fee-class-posting.svg` | `feeClasses` |
+
+Each view also names an icon per type it shows; inside the view it replaces the type's own one. An
+object with several types shows the icons side by side, ordered by the types' icon weight, highest
+first. The files are in `i3cm/ui/icons/`; the packer carries them in the package as
+`ui/agathe/icons/`.
 
 | View | `icons` |
 |---|---|
@@ -40,18 +52,16 @@ side, ordered by the types' icon weight ([types.md](types.md#icon-weights)). The
 | `feeClasses` | `agathe:FeeClassPosting` `fee-class-posting.svg`, `members:FeeClass` `fee-class.svg` |
 | `unassigned` | `agathe:FeeClassPosting` `fee-class-posting.svg`, `members:FeeClass` `fee-class.svg` |
 
-The node of each view has an icon of its own, `view-<view>.svg`; the kernel has no field to name it
-yet. The files use only the elements and attributes the kernel allows for icons, no references
-outside the file, and as colour only `currentColor` and `none`.
+A view's node has no icon of its own in the kernel. The files use only the elements and attributes
+the kernel allows for icons, no references outside the file, and as colour only `currentColor` and
+`none`.
 
 ## Colour
 
 `color = { start: 19 }` in `i3cm/module.ts`: the module's first colour on the colour circle of the
-tenant's scheme. Templates and icons carry no fixed colour values. **Planned:** the states get the
-signal classes of the colour scheme once it names them: a fee run `planned` as in progress and
+tenant's scheme. Templates and icons carry no fixed colour values. **Planned:** the states get
+classes of the colour scheme once it names them (kernel 0.12.6 names none): a fee run `planned` as in progress and
 `booked` as done, a fee class without a revenue account as a warning.
 
-Pages, icons on views, icon weights on types and the colour start need a kernel later than 0.12.0:
-kernel 0.12.0 has no pages (`pages`, `GET /v1/ui/pages`), its type check refuses `icons` and
-`@iconWeight`, and its packer does not take `i3cm/ui/icons/` into the package. This state is
-therefore checked and packed only against a kernel that has them.
+Pages, default views, icons, icon weights and the colour start need kernel 0.12.6 or later
+(`minKernel` in `i3cm/module.ts`).
