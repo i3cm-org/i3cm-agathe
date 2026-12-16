@@ -1,7 +1,7 @@
 import type { ProfileDef, FilterDef, OperationDef, ScheduleDef, CarrierDef, PageDef } from "@i3cm/lib";
 
 /** Customizing module of the association "Agathe": links membership fees to accounting. */
-export const module = { name: "agathe", requires: ["base", "members", "accounting", "tasks"], version: "0.4.0" };
+export const module = { name: "agathe", requires: ["base", "members", "accounting", "tasks"], version: "0.4.0", minKernel: "0.12.6" };
 /**
  * First colour of the module on the colour circle of the tenant's colour scheme; the scheme counts
  * on from there and starts again at 0 after its last number.

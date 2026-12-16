@@ -1,7 +1,9 @@
 agathe-FeeClassPosting-name = { $name }
 agathe-FeeClassPosting-description = Revenue account of a fee class
+agathe-FeeClassPosting--view-description = Revenue account of the fee class
 agathe-FeeRun-name = Fee run { $year }
 agathe-FeeRun-description = Annual fee run
+agathe-FeeRun--view-description = Fee run for { $year }, posting date { $postingDate }
 agathe-FeeRun-status-planned = Planned
 agathe-FeeRun-status-booked = Booked
 

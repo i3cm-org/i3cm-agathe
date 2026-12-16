@@ -1,7 +1,9 @@
 agathe-FeeClassPosting-name = { $name }
 agathe-FeeClassPosting-description = Erlöskonto einer Beitragsklasse
+agathe-FeeClassPosting--view-description = Erlöskonto der Beitragsklasse
 agathe-FeeRun-name = Beitragslauf { $year }
 agathe-FeeRun-description = Jährlicher Beitragslauf
+agathe-FeeRun--view-description = Beitragslauf { $year }, Buchungsdatum { $postingDate }
 agathe-FeeRun-status-planned = Geplant
 agathe-FeeRun-status-booked = Gebucht
 

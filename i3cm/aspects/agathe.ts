@@ -1,10 +1,9 @@
 import { aspect } from "@i3cm/lib";
 
 /*
- * `icons` gives the icon of each type a view shows (files under ui/icons/ of the package); an object
- * with several types shows them side by side, ordered by the types' icon weight. The node of each
- * view has an icon of its own as well: ui/icons/view-<view>.svg.
- * TODO: the kernel has no field yet for the icon of a view's node; name it here once it has one.
+ * `icons` gives the icon of each type a view shows (files under ui/icons/ of the package), also for
+ * types of other modules; inside the view it replaces the icon of the type's default view. An
+ * object with several types shows their icons side by side, ordered by the types' icon weight.
  */
 
 /** Fee runs by year, with the entries they booked. */
