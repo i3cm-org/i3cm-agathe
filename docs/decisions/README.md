@@ -14,5 +14,5 @@ points to its successor. New records start from [the template](0000-template.md)
 | [0006](0006-full-annual-fee.md) | The fee run bills the full annual fee | accepted |
 | [0007](0007-version-check-against-double-booking.md) | Double booking is prevented by a version check, not a lock | accepted |
 | [0008](0008-right-in-a-room-of-another-module.md) | The treasurer holds a right in a room of another module | accepted |
-| [0009](0009-setup-page-only-reads.md) | The setup page only reads; views name the icons, types carry the weight | accepted, point 3 extended by 0010 |
+| [0009](0009-setup-page-only-reads.md) | The setup page only reads; views name the icons, types carry the weight | accepted, point 3 amended by 0010 |
 | [0010](0010-types-bring-a-default-view.md) | Types bring a default view with their icon | accepted |

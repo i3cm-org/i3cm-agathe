@@ -50,8 +50,8 @@ class Setup extends I3cmElement {
       const rows = classes.items.map((c, i) => ({ feeClass: c, account: accounts[i].items[0] ?? null }));
       rows.sort((a, b) => Number(a.account !== null) - Number(b.account !== null));
       const truncated = classes.truncated;
-      // TODO: give the cell of a fee class without a revenue account the warning signal class of the
-      // colour scheme once its class names exist. No fixed colour values here.
+      // TODO: give the cell of a fee class without a revenue account the warning class for states
+      // once the colour scheme names them. No fixed colour values here.
       this.replaceChildren(
         rows.length
           ? el("table", { class: "agathe-setup" },

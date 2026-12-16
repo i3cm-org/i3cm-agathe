@@ -91,8 +91,8 @@ are in `i3cm/ui/icons/`, drawn in `currentColor` only; the packer carries them i
 icon weight orders an object's icons, highest first: 50 for `agathe:FeeRun`, 10 for
 `agathe:FeeClassPosting`, which stands behind the icon of the fee class. The module's first colour
 on the scheme's circle is 19 (`color.start`). Marking the states of fee runs and fee classes without
-a revenue account waits for classes for states in the colour scheme, which kernel 0.12.6 does not
-name.
+a revenue account waits for classes for states: the colour scheme of kernel 0.12.6 names none
+yet.
 
 ## Upgrading from 0.3
 
@@ -118,7 +118,7 @@ The reference documentation is in [docs/](docs/README.md):
 - `i3cm/i18n/{de,en}.ftl` — texts
 - `i3cm/ui/<namespace>.html` — UI templates and the template of the page
 - `i3cm/ui/<namespace>.ts` — browser code of the page
-- `i3cm/ui/icons/` — icons of the views and types (SVG)
+- `i3cm/ui/icons/` — icons of the types (SVG)
 - `ops/` — module code: `logic/` (testable without the kernel), `component/` (WebAssembly component), `wit/`
 - `docs/` — reference documentation
 

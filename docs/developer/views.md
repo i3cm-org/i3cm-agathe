@@ -60,8 +60,8 @@ the kernel allows for icons, no references outside the file, and as colour only 
 
 `color = { start: 19 }` in `i3cm/module.ts`: the module's first colour on the colour circle of the
 tenant's scheme. Templates and icons carry no fixed colour values. **Planned:** the states get
-classes of the colour scheme once it names them (kernel 0.12.6 names none): a fee run `planned` as in progress and
+classes for states once the colour scheme names them (that of kernel 0.12.6 names none): a fee run `planned` as in progress and
 `booked` as done, a fee class without a revenue account as a warning.
 
-Pages, default views, icons, icon weights and the colour start need kernel 0.12.6 or later
+Pages, default views, icons, icon weights and the colour start number need kernel 0.12.6 or later
 (`minKernel` in `i3cm/module.ts`).

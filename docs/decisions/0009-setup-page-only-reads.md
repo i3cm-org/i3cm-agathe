@@ -1,6 +1,6 @@
 # 0009 — The setup page only reads; views name the icons, types carry the weight
 
-- Status: accepted; point 3 extended by [0010](0010-types-bring-a-default-view.md)
+- Status: accepted; point 3 amended by [0010](0010-types-bring-a-default-view.md)
 - Note (2026-12-16): on kernel 0.12.6 the server lists the page to holders of `agathe:treasurer`;
   its frame does not read that list yet and shows the page as a header button to everyone who uses
   the system. The server checks every request the page makes.
@@ -9,7 +9,7 @@
 ## Context
 
 The kernel lets a module declare pages per level of its frame, and the colour scheme brings icons, a
-colour per module and signal classes for states. The treasurer needs one place to see which fee
+colour per module and classes for states. The treasurer needs one place to see which fee
 classes still lack a revenue account; a fee class carries the module's part `FeeClassPosting`, so
 one object shows two types.
 
@@ -23,7 +23,7 @@ one object shows two types.
    own files. `FeeRun` weighs 50, `FeeClassPosting` 10, so the posting's icon stands behind the fee
    class's.
 4. The module's first colour on the scheme's circle is 19. No fixed colour values; the states get
-   the scheme's signal classes once it names them.
+   classes for states once the colour scheme names them.
 
 ## Alternatives considered
 
@@ -33,5 +33,6 @@ one object shows two types.
 
 ## Consequences
 
-- The server lists the page; it is reachable only once the frame opens named pages.
-- Icons, icon weights and the colour start need a kernel that knows them.
+- The server lists the page to holders of `agathe:treasurer`; until the frame places pages from
+  that list, it shows the page as a header button to everyone (see the note above).
+- Icons, icon weights and the colour start number need kernel 0.12.6 or later.
