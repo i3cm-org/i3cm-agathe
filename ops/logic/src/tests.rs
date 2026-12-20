@@ -139,9 +139,16 @@ impl Fake {
             };
             let t = op["type"].as_str().unwrap_or_default();
             if op["op"] == "delete" {
-                // `tasks` checks the delete of an object with its task as a detach
-                if carries(o, TASK) && who != "system" && carries(o, RUN) {
-                    return Err(kernel_error("tasks.part_reserved", 422));
+                // `tasks` does not check deleting the whole object; the kernel asks `delete` on every
+                // type the object carries: the caller (the treasurer) has none on the task types,
+                // the module's account none on fee runs
+                let denied = if who == "system" {
+                    carries(o, RUN)
+                } else {
+                    carries(o, TASK) || carries(o, DEADLINE)
+                };
+                if denied {
+                    return Err(kernel_error("rights.denied", 403));
                 }
                 state.remove(id);
                 continue;
@@ -927,11 +934,11 @@ fn cancel_refuses_a_booked_run() {
 }
 
 #[test]
-fn the_fake_refuses_deleting_a_run_with_its_task_to_a_person() {
+fn the_fake_refuses_deleting_a_run_with_its_task_without_delete_on_every_type() {
     let mut f = club("planned");
     with_task(&mut f, "run");
     let e = f
         .order(&json!([{ "op": "delete", "id": "run" }]))
         .unwrap_err();
-    assert_eq!(error_id(&e), "tasks.part_reserved");
+    assert_eq!(error_id(&e), "rights.denied");
 }

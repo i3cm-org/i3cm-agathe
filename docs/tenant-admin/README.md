@@ -28,6 +28,16 @@ kernel 0.12.8 or later (an older kernel refuses to install it) and `tasks` 0.7.0
   attaches the task to due fee runs, ends it when `run` books or `cancel` deletes the run, and
   cancels the reminder tasks of versions before 0.5.0.
 
+A fee run that is not to be booked is cancelled with the operation `cancel`, which has no button
+yet:
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"id": "<fee run>"}' $SERVER/v1/modules/agathe/ops/cancel
+```
+
+A planned run that carries no task can also be deleted directly.
+
 The module has one account of its own, `system`, with the profile `agathe:system`. It runs the
 reminder schedule and ends the task of a fee run when the run is booked or cancelled.
 

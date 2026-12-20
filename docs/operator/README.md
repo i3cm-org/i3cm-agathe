@@ -19,7 +19,7 @@ The code is a Cargo workspace in `ops/` with two crates:
 
 | Crate | Content |
 |---|---|
-| `agathe-logic` | the operation and the schedule in plain Rust, written against a small `Host` trait and tested without the kernel |
+| `agathe-logic` | the operations and the schedule in plain Rust, written against a small `Host` trait and tested without the kernel |
 | `agathe-ops` | the component for the kernel's WIT world `i3cm:module@0.12.0` (`ops/wit/module.wit`); it dispatches by operation name to the logic crate |
 
 ```sh

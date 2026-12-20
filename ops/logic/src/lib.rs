@@ -428,6 +428,7 @@ pub fn cancel(host: &dyn Host, params: &Value) -> Result<Value, String> {
         ));
     }
     // the version read guards the first write: the end of the task if there is one, else the delete
+    // (a run booked between the caller's read and the account's order is caught by it)
     let ended = end_task(host, id, Some(&view["_version"]))?;
     let delete = json!([{ "op": "delete", "id": id }]);
     host.order(&if ended {
@@ -441,10 +442,10 @@ pub fn cancel(host: &dyn Host, params: &Value) -> Result<Value, String> {
 /// Ends the task of a fee run that is booked or cancelled, as the module's account and in the same
 /// open order as the caller's writes: a failed call aborts the whole order, also what the caller
 /// wrote. It always goes through the module's account, and that account reads the run itself: the
-/// caller may not see a task (or a deadline on it) that is there, and `tasks` plans to reserve
-/// detaching it (0.7.0-alpha.12, not released yet) to that module's account and to whoever may
-/// write the whole object. The module's account passes either way. `expect` is the run's version
-/// for the account's order. Answers whether there was a task.
+/// caller may not see a task (or a deadline on it) that is there, and the module's account passes
+/// every version of the rule of `tasks` on attaching and detaching the task part, as does anyone
+/// who may write the whole object. `expect` is the run's version for the account's order. Answers
+/// whether there was a task.
 fn end_task(host: &dyn Host, id: &str, expect: Option<&Value>) -> Result<bool, String> {
     let carrier = host.carrier()?;
     let view = carrier.get(id)?;

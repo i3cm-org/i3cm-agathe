@@ -101,8 +101,8 @@ the sum with the receivable, so with a revenue account of category `S` it answer
 ## Cancelling a fee run
 
 `POST /v1/modules/agathe/ops/cancel` with `{ "id": "<fee run>" }` deletes a planned fee run that is
-not to be booked. It needs `delete` on `agathe:FeeRun` in the caller's rights, which
-`agathe:treasurer` gives.
+not to be booked. The rights follow the caller: it needs `delete` on `agathe:FeeRun` in the room
+`agathe`, which `agathe:treasurer` gives.
 
 - A booked run is not cancelled (`agathe.already_booked`); its entries are reversed in
   `accounting`.
@@ -114,8 +114,13 @@ not to be booked. It needs `delete` on `agathe:FeeRun` in the caller's rights, w
   of the task if there is one, the delete otherwise. A run changed meanwhile fails with
   `version.changed`.
 
-The answer is `{ "id", "cancelled": true, "taskEnded" }`. The errors `agathe.missing_id`,
-`agathe.not_a_fee_run` and `agathe.already_booked` mean the same as for `run`.
+The answer is `{ "id", "cancelled": true, "taskEnded" }`.
+
+| Error | Status | When |
+|---|---|---|
+| `agathe.missing_id` | 400 | no `id` given |
+| `agathe.not_a_fee_run` | 404 | the object is not a fee run |
+| `agathe.already_booked` | 409 | the run is not `planned` |
 
 ## Reminder
 
@@ -139,11 +144,12 @@ that are `planned`, whose `reminderDate` is today or earlier and that are not fr
   `tasks` (0.7.0-alpha.7 or later) refuses a role written by anyone else (`tasks.role_reserved`).
 - A run that already carries `tasks:Task` gets nothing, whatever the task's status. From `tasks`
   0.7.0-alpha.8 on, a task with a role cannot be set `done` or `cancelled`
-  (`tasks.status_reserved`): it ends only when the run is booked (`run` detaches it as the module's
-  account). With 0.7.0-alpha.7 a holder of the task's rights can still close it; that does not book
-  the run, and the reminder does not open it again. A fee run that is not to be booked is
-  [cancelled](#cancelling-a-fee-run): deleting a planned run that carries its task goes through
-  `cancel`; a plain delete of such a run needs `delete` on every type it carries.
+  (`tasks.status_reserved`): it ends only when the run is booked or cancelled (`run` and `cancel`
+  detach it as the module's account). With 0.7.0-alpha.7 a holder of the task's rights can still
+  close it; that does not book the run, and the reminder does not open it again. A fee run that is
+  not to be booked is [cancelled](#cancelling-a-fee-run). A plain delete of a run that carries its
+  task is refused for the treasurer: the kernel asks `delete` on every type an object carries, and
+  `agathe:treasurer` has none on `tasks:Task`.
 
 One run of the schedule attaches the task to at most 100 fee runs, looking at up to 10,000 due fee
 runs (those that carry a task included); the rest follows the next day. The order expects the

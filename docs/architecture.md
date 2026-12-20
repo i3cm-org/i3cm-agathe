@@ -11,7 +11,7 @@
 | UI templates | `i3cm/ui/agathe.html` | a snippet for a fee run, with the button "Book fee run"; the template of the page `setup` |
 | Browser code | `i3cm/ui/agathe.ts` | the component of the page `setup`; it only reads |
 | Icons | `i3cm/ui/icons/` | SVG icons of the types |
-| Code | `ops/` | a Cargo workspace: `logic/` (the operation and the schedule in plain Rust, tested without the kernel) and `component/` (the WebAssembly component the kernel runs) |
+| Code | `ops/` | a Cargo workspace: `logic/` (the operations and the schedule in plain Rust, tested without the kernel) and `component/` (the WebAssembly component the kernel runs) |
 
 ## A module on top of other modules
 
