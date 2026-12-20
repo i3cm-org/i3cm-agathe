@@ -9,7 +9,8 @@ curl -X POST -H "Authorization: Bearer $TOKEN" $SERVER/v1/modules/agathe/activat
 Activating needs the right to grant rights at the root room, and `members`, `accounting` and `tasks`
 must be active. It creates the room `agathe`, the module's profiles and its own account `system`,
 and puts the booking part `agathe:FeeClassPosting` on every existing fee class. This version needs
-kernel 0.12.6 or later; an older kernel refuses to install it.
+kernel 0.12.6 or later; an older kernel refuses to install it. `members` 0.3.1 and `accounting`
+0.5.1, which are recommended, need kernel 0.12.8.
 
 ## Profiles
 
@@ -44,9 +45,11 @@ the treasurer. For `members` and `accounting`, see their tenant administration g
 The page "Revenue accounts of the fee classes" (`setup`, module administration) is listed by the
 server to holders of `agathe:treasurer` (`GET /v1/ui/pages`). It shows each fee class with its
 revenue account, those without one first; the account is set in the view "Fee classes and revenue
-accounts". The frame of kernel 0.12.6 does not read the list yet: it shows the page as a button in
-the header to everyone who uses the system. The server checks every request the page makes, so a
-caller without the treasurer's rights sees an error or an empty list there.
+accounts". From kernel 0.12.7 the frame reads that list and shows `setup` under **Administration**
+in the tree, to holders of `agathe:treasurer` and tenant administrators. The frame of kernel 0.12.6
+does not read the list: it shows a header button for the page to everyone who uses the system. The
+server checks every request the page makes, so a caller without the treasurer's rights sees an error
+or an empty list there.
 
 ## First steps
 

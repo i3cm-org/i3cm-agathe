@@ -51,8 +51,10 @@ node $KERNEL/tools/typecat/pack.mjs $KERNEL/types . \
 
 The package holds the browser code of the page (`ui/agathe/`) and the checked icons of
 `i3cm/ui/icons/` (`ui/agathe/icons/`, served under `/v1/ui/modules/agathe/icons/`). The server lists
-the page (`GET /v1/ui/pages`); the frame of kernel 0.12.6 does not read that list yet and opens the
-module's first page template, `setup`, from a header button.
+the page (`GET /v1/ui/pages`). From kernel 0.12.7 the frame reads that list and shows `setup` under
+**Administration** in the tree, to holders of `agathe:treasurer` and tenant administrators. The
+frame of kernel 0.12.6 does not read the list: it shows a header button for the page to everyone who
+uses the system.
 
 ## Signing and trust
 
