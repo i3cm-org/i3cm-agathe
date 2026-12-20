@@ -2,14 +2,14 @@
 
 The agathe module (namespace `agathe:`) is a customizing module for "Agathe", a fictitious
 association. It links membership fees to accounting: fee classes point to revenue accounts, a fee
-run turns the memberships active in a year into draft journal entries, and a daily schedule reminds
-whoever planned a fee run with a task. It shows how a tenant's own module builds on modules of
-others without changing them.
+run turns the memberships active in a year into draft journal entries, and a daily schedule puts a
+task for the treasurer's role on each fee run that is due for booking. It shows how a tenant's own
+module builds on modules of others without changing them.
 
-This documentation describes version 0.4.1. It requires `members` 0.3.0 or later and `accounting`
-0.5.0 or later, and kernel 0.12.6 or later (`minKernel`); an older kernel refuses to install the
-package. `members` 0.3.1 or later and `accounting` 0.5.1 or later, which need kernel 0.12.8, are
-recommended. What is not built yet is marked **Planned**.
+This documentation describes version 0.5.0. It requires `members` 0.3.0 or later, `accounting`
+0.5.0 or later and `tasks` 0.7.0-alpha.7 or later, and kernel 0.12.8 or later (`minKernel`); an
+older kernel refuses to install the package. `members` 0.3.1 or later and `accounting` 0.5.1 or
+later are recommended. What is not built yet is marked **Planned**.
 
 | You want to | Read |
 |---|---|

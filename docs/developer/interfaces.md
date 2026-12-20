@@ -10,8 +10,7 @@ against it.
 |---|---|
 | `members` | `members:FeeClass` (`name`, `annualFee`, `active`), on which it puts its part `FeeClassPosting`; `members:Membership` (`entryDate`, `exitDate`, `feeClass`, `member`); `members:Member` (`memberNumber`); the profile `members:reader` |
 | `accounting` (0.5.0 or later) | `accounting:Desk` (`name`, `room`: the room the drafts are created in), `accounting:Account` (`number`, `name`), `accounting:FiscalYear` (`year`), `accounting:JournalEntry` with `documentDate`, `postingDate`, `documentNumber`, `text`, `status`, `dueDate`, `serviceStart`, `serviceEnd`, `fiscalYear`, `debtor`; `accounting:JournalLine` (`side`, `amount`, `account`, `entry`); `accounting:Debtor`; the profile `accounting:clerk` |
-| `tasks` | `tasks:Task` with `subject`, `status`, `origin`, `due`, `concerns`, `assignees`, and the opposite end `relatedTasks` of `concerns` to find existing reminders; the profile `tasks:worker` |
-| `base` | `base:Carrier`, read to assign the reminder to the creator of a fee run |
+| `tasks` (0.7.0-alpha.7 or later) | `tasks:Task` as a part type attached to a fee run, with `subject`, `status`, `role` and `dueDate`; the ends `assignees`, `escalateTo`, `editor` and `concerns`, which `run` ends before detaching; `origin` and `status` of the separate reminder tasks of versions before 0.5.0, which `remind` cancels. The rule of `tasks` that only the module's own account writes the role of its objects |
 
 Its views name an icon for `members:FeeClass`, from its own files.
 

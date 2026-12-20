@@ -1,6 +1,6 @@
 # 0003 — Reminders are tasks, created by a daily schedule
 
-- Status: accepted
+- Status: superseded by [0011](0011-the-task-is-a-part-of-the-fee-run.md)
 - Date: 2026-11-28
 
 ## Context

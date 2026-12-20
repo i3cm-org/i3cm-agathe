@@ -1,8 +1,8 @@
 # CI of the agathe module (i3cm/ declarative part, ops/ WASM component), from the shared
-# template of i3cm-org/.github. Checks every push: lint, clippy, build and test of ops/.
-# The type check needs the published packages of the required modules (members, accounting,
-# tasks); it is switched on once they exist. Tags are not built here yet: this module is
-# signed with its own key, not with the organisation's key.
+# template of i3cm-org/.github. Checks every push: lint, type check, clippy, build and test of
+# ops/. The type check takes published packages of the required modules (module-deps), the
+# releases the CI checks against. Tags are not built here yet: this module is signed with its
+# own key, not with the organisation's key.
 name: ci
 
 on:
@@ -20,5 +20,9 @@ jobs:
       public: false
       rust-toolchain: stable
       lint-command: sh .github/check-wit.sh   # ops/wit is the WIT of kernel-ref, which is v<minKernel>
-      typecat: false                     # needs the packages of members, accounting and tasks
-      kernel-ref: v0.12.6
+      typecat: true
+      module-deps: |                     # members 0.3.2, accounting 0.5.2, tasks 0.7.0-alpha.7
+        https://github.com/i3cm-org/i3cm-members/releases/download/v0.3.2/members-0.3.2.tar.gz 7ece4e232e3f9c9f7d86ed61fe49e2456ad1e66250ed812ca65052c8f169f280
+        https://github.com/i3cm-org/i3cm-accounting/releases/download/v0.5.2/accounting-0.5.2.tar.gz 9f27c091e1ae42a3f202f742152f6bf1ebb77ff44de4829adfb3ab73564f89bc
+        https://github.com/i3cm-org/i3cm-tasks/releases/download/v0.7.0-alpha.7/tasks-0.7.0-alpha.7.tar.gz 3d6d86ada6b8e554d8daf14c89e5397e5bbfbfabab81ca3d1241e4f00a084e59
+      kernel-ref: v0.12.8

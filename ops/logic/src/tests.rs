@@ -285,71 +285,73 @@ fn due_runs() -> Fake {
     f
 }
 
-#[test]
-fn remind_creates_one_task_assigned_to_the_creator() {
-    let f = due_runs();
-    let out = remind(&f).unwrap();
-    assert_eq!(out["reminded"], json!(["run"]));
-    let orders = f.orders.borrow();
-    let ops = ops_of(&orders[0]);
-    let task = &ops[0]["types"][TASK];
-    assert_eq!(task["origin"], REMIND_ORIGIN);
-    assert_eq!(task["due"], "2026-02-01T00:00:00Z");
-    assert_eq!(task["status"], "open");
-    assert_eq!(ops[0]["room"], "agathe");
-    assert!(
-        ops.iter()
-            .any(|o| o["reference"] == "tasks:Task.concerns" && o["to"] == "run")
-    );
-    assert!(
-        ops.iter()
-            .any(|o| o["reference"] == "tasks:Task.assignees" && o["to"] == "treasurer")
-    );
-    let q = f.queries.borrow();
-    assert!(
-        q.iter()
-            .any(|(t, w)| t == RUN && w == "status = 'planned' and reminderDate <= today()")
-    );
+fn with_task(f: &mut Fake, id: &str) {
+    f.objects.get_mut(id).unwrap()["parts"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({ "type": TASK, "attributes": { "subject": "x", "status": "open", "role": ROLE } }));
 }
 
 #[test]
-fn remind_is_idempotent() {
+fn remind_attaches_a_task_with_the_treasurers_role_to_the_run() {
+    let f = due_runs();
+    let out = remind(&f).unwrap();
+    assert_eq!(out["reminded"], json!(["run"]));
+    assert_eq!(out["cancelled"], json!([]));
+    let orders = f.orders.borrow();
+    assert_eq!(orders.len(), 1);
+    let ops = ops_of(&orders[0]);
+    assert_eq!(
+        ops,
+        vec![
+            json!({ "op": "attach", "id": "run", "type": TASK, "values": {
+            "subject": "Fee run 2026 is due for booking", "status": "open",
+            "role": "agathe:treasurer", "dueDate": "2026-02-01" } })
+        ]
+    );
+    // no task object of its own, no assignees, no concerns
+    assert!(ops.iter().all(|o| o["op"] == "attach"));
+    let q = f.queries.borrow();
+    assert!(q.iter().any(|(t, w)| t == RUN
+        && w == "status = 'planned' and reminderDate <= today() and _frozen = false"));
+    assert!(q.iter().any(|(t, w)| t == TASK && w == LEGACY_FILTER));
+}
+
+#[test]
+fn remind_attaches_once_not_twice() {
     let mut f = due_runs();
-    f.objects.get_mut("run").unwrap()["references"]["relatedTasks"] = json!(["other", "mine"]);
-    f.objects.insert(
-        "other".into(),
-        obj(TASK, json!({ "origin": "mail" }), json!({})),
-    );
-    f.objects.insert(
-        "mine".into(),
-        obj(TASK, json!({ "origin": REMIND_ORIGIN }), json!({})),
-    );
-    assert_eq!(remind(&f).unwrap()["reminded"], json!([]));
+    with_task(&mut f, "run");
+    let out = remind(&f).unwrap();
+    assert_eq!(out["reminded"], json!([]));
     assert!(f.orders.borrow().is_empty());
 }
 
 #[test]
 fn remind_does_nothing_without_due_runs() {
+    // future reminder dates and booked runs are left out by the query
     let f = club("planned");
-    remind(&f).unwrap();
+    assert_eq!(remind(&f).unwrap()["reminded"], json!([]));
     assert!(f.orders.borrow().is_empty());
 }
 
 #[test]
-fn remind_budget_counts_new_tasks_not_runs_already_reminded() {
-    // more runs that already have their task than the budget, then one without
+fn remind_leaves_a_booked_run_alone_even_if_the_query_returns_it() {
+    let mut f = club("booked");
+    f.results.insert(RUN.into(), vec!["run".into()]);
+    assert_eq!(remind(&f).unwrap()["reminded"], json!([]));
+    assert!(f.orders.borrow().is_empty());
+}
+
+#[test]
+fn remind_budget_counts_new_tasks_not_runs_that_carry_one() {
+    // more runs that already carry their task than the budget, then one without
     let mut f = club("planned");
     let template = f.objects["run"].clone();
-    f.objects.insert(
-        "mine".into(),
-        obj(TASK, json!({ "origin": REMIND_ORIGIN }), json!({})),
-    );
     let mut ids = vec![];
     for i in 0..=REMIND_BUDGET {
         let id = format!("done{i}");
-        let mut v = template.clone();
-        v["references"]["relatedTasks"] = json!(["mine"]);
-        f.objects.insert(id.clone(), v);
+        f.objects.insert(id.clone(), template.clone());
+        with_task(&mut f, &id);
         ids.push(id);
     }
     f.objects.insert("late".into(), template);
@@ -370,6 +372,62 @@ fn remind_stops_at_the_budget() {
     assert_eq!(
         remind(&f).unwrap()["reminded"].as_array().unwrap().len(),
         REMIND_BUDGET
+    );
+}
+
+#[test]
+fn remind_cancels_open_reminder_tasks_of_earlier_versions() {
+    let mut f = due_runs();
+    with_task(&mut f, "run");
+    let old: Vec<String> = (0..LEGACY_BUDGET + 5).map(|i| format!("old{i}")).collect();
+    f.results.insert(TASK.into(), old.clone());
+    let out = remind(&f).unwrap();
+    assert_eq!(out["reminded"], json!([]));
+    assert_eq!(out["cancelled"], json!(old[..LEGACY_BUDGET]));
+    let ops = ops_of(&f.orders.borrow()[0]);
+    assert_eq!(ops.len(), LEGACY_BUDGET);
+    assert_eq!(
+        ops[0],
+        json!({ "op": "update", "id": "old0", "types": { TASK: { "status": "cancelled" } } })
+    );
+}
+
+// --- run and the task
+
+#[test]
+fn run_detaches_the_task_in_the_booking_order() {
+    let mut f = club("planned");
+    with_task(&mut f, "run");
+    run(&f, &json!({ "id": "run" })).unwrap();
+    let orders = f.orders.borrow();
+    assert_eq!(orders.len(), 1, "booking and detaching in one order");
+    let ops = ops_of(&orders[0]);
+    let detach = ops
+        .iter()
+        .position(|o| o["op"] == "detach")
+        .expect("detached");
+    assert_eq!(
+        ops[detach],
+        json!({ "op": "detach", "id": "run", "type": TASK })
+    );
+    // every end the task may hold is ended before, in the same order
+    let ends: Vec<&str> = ops[..detach]
+        .iter()
+        .filter(|o| o["op"] == "unlink" && o["id"] == "run")
+        .map(|o| o["end"].as_str().unwrap())
+        .collect();
+    assert_eq!(ends, ["assignees", "escalateTo", "editor", "concerns"]);
+    assert_eq!(ops.last().unwrap()["types"][RUN]["status"], "booked");
+}
+
+#[test]
+fn run_without_a_task_detaches_nothing() {
+    let f = club("planned");
+    run(&f, &json!({ "id": "run" })).unwrap();
+    let ops = ops_of(&f.orders.borrow()[0]);
+    assert!(
+        ops.iter()
+            .all(|o| o["op"] != "detach" && o["op"] != "unlink")
     );
 }
 

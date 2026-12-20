@@ -4,8 +4,9 @@
 //!
 //! A fee run books the annual fee of every membership active in its year as a draft journal entry
 //! (debit receivables, credit the revenue account of the fee class), all in one order, in the room
-//! of the caller's accounting desk. The schedule `remind` creates one task per planned fee run whose
-//! reminder date has come.
+//! of the caller's accounting desk. The schedule `remind` attaches the part type `tasks:Task` to
+//! each planned fee run whose reminder date has come, with the treasurer's role; booking the run
+//! detaches it again.
 
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
@@ -22,14 +23,35 @@ pub const DEBTOR: &str = "accounting:Debtor";
 pub const DESK: &str = "accounting:Desk";
 pub const TASK: &str = "tasks:Task";
 
-/// Marks the reminder tasks of this module in `origin`.
+/// The responsible role of a due fee run: the profile name of the treasurer.
+pub const ROLE: &str = "agathe:treasurer";
+
+/// `origin` of the separate reminder tasks that versions before 0.5.0 created; `remind` cancels
+/// those still open.
 pub const REMIND_ORIGIN: &str = "agathe:remind";
 
-/// Most reminder tasks one run of `remind` creates; the rest follows the next day.
+/// Most fee runs one run of `remind` attaches a task to; the rest follows the next day.
 pub const REMIND_BUDGET: usize = 100;
 
-/// Most due fee runs one run of `remind` looks at (runs that already have a task included).
+/// Most due fee runs one run of `remind` looks at (runs that already carry a task included).
 pub const REMIND_SCAN: usize = 10_000;
+
+/// Most old reminder tasks one run of `remind` cancels; the rest follows the next day.
+pub const LEGACY_BUDGET: usize = 100;
+
+/// Open old reminder tasks, which `remind` cancels.
+pub const LEGACY_FILTER: &str =
+    "origin = 'agathe:remind' and status != 'done' and status != 'cancelled' and _frozen = false";
+
+/// Ends of `tasks:Task` that the task part of a fee run may hold (`reference`, `end`). The kernel
+/// refuses to detach a type whose references are still linked, so `run` ends them first; a task
+/// with a role has no parent, subtasks or series.
+const TASK_ENDS: [(&str, &str); 4] = [
+    ("tasks:Task.assignees", "assignees"),
+    ("tasks:Task.escalateTo", "escalateTo"),
+    ("tasks:Task.editor", "editor"),
+    ("tasks:Task.concerns", "concerns"),
+];
 
 /// What the operations need from the kernel. Every call is checked against the rights of the
 /// handle's identity.
@@ -55,24 +77,18 @@ fn part<'a>(view: &'a Value, t: &str) -> Option<&'a Map<String, Value>> {
     view["parts"].as_array()?.iter().find(|p| p["type"] == t)?["attributes"].as_object()
 }
 
+fn carries(view: &Value, t: &str) -> bool {
+    view["parts"]
+        .as_array()
+        .is_some_and(|parts| parts.iter().any(|p| p["type"] == t))
+}
+
 fn first_end(view: &Value, end: &str) -> Option<String> {
     view["references"][end]
         .as_array()?
         .first()?
         .as_str()
         .map(String::from)
-}
-
-fn all_ends(host: &dyn Host, id: &str, end: &str) -> Result<Vec<String>, String> {
-    let mut out = vec![];
-    loop {
-        let page = host.ends(id, end, out.len() as u32, 500)?;
-        let n = page.len();
-        out.extend(page);
-        if n < 500 {
-            return Ok(out);
-        }
-    }
 }
 
 /// All IDs of objects of a type matching `where` (all readable ones if empty), page by page, at most
@@ -230,7 +246,8 @@ fn desk_room(host: &dyn Host, params: &Value) -> Result<String, String> {
 }
 
 /// Operation `run` (`{"id", "desk"?}` of a fee run): books the run in one order, as drafts in the
-/// room of an accounting desk (see `desk_room`), in the caller's identity.
+/// room of an accounting desk (see `desk_room`), in the caller's identity. A task attached by
+/// `remind` ends with the booking: the same order detaches it.
 pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
     let Some(id) = param(params, "id") else {
         return Err(error(
@@ -351,6 +368,13 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
         );
         booked += 1;
     }
+    // the task ends with the booking: its links first, then the part
+    if carries(&view, TASK) {
+        for (reference, end) in TASK_ENDS {
+            ops.push(json!({ "op": "unlink", "reference": reference, "id": id, "end": end }));
+        }
+        ops.push(json!({ "op": "detach", "id": id, "type": TASK }));
+    }
     ops.push(json!({ "op": "update", "id": id, "types": { RUN: { "status": "booked" } } }));
     let created = host.order(&json!({ "ops": ops, "expectVersions": { id: view["_version"] } }))?;
     let entries: Vec<Value> = (0..memberships.len())
@@ -361,60 +385,50 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
     )
 }
 
-/// Does the fee run already have a reminder task of this module?
-fn has_reminder(host: &dyn Host, run: &str) -> Result<bool, String> {
-    for task in all_ends(host, run, "relatedTasks")? {
-        let Ok(view) = host.get(&task) else { continue };
-        if part(&view, TASK)
-            .and_then(|t| t.get("origin"))
-            .and_then(Value::as_str)
-            == Some(REMIND_ORIGIN)
-        {
-            return Ok(true);
-        }
-    }
-    Ok(false)
+/// The message of the task of a due fee run.
+pub fn subject(year: &Value) -> String {
+    format!("Fee run {year} is due for booking")
 }
 
-/// Schedule `remind` (daily, as the module's account `agathe:system`): one task per planned fee run
-/// whose reminder date has come, assigned to whoever created the run.
+/// Schedule `remind` (daily, as the module's account `agathe:system`): attaches `tasks:Task` to
+/// each planned fee run whose reminder date has come and that carries no task yet, with the role
+/// `agathe:treasurer`, the message in `subject` and the posting date as `dueDate`; no assignees.
+/// It also cancels the open separate reminder tasks of versions before 0.5.0.
 pub fn remind(host: &dyn Host) -> Result<Value, String> {
     let mut ops = vec![];
     let mut reminded = vec![];
-    for (i, id) in query_ids(
+    for id in query_ids(
         host,
         RUN,
-        "status = 'planned' and reminderDate <= today()",
+        "status = 'planned' and reminderDate <= today() and _frozen = false",
         REMIND_SCAN,
-    )?
-    .iter()
-    .enumerate()
-    {
+    )? {
         if reminded.len() >= REMIND_BUDGET {
             break;
         }
-        if has_reminder(host, id)? {
+        let view = host.get(&id)?;
+        let Some(r) = part(&view, RUN) else { continue };
+        if r.get("status").and_then(Value::as_str) != Some("planned") || carries(&view, TASK) {
             continue;
         }
-        let view = host.get(id)?;
-        let Some(r) = part(&view, RUN) else { continue };
         let year = r.get("year").cloned().unwrap_or(Value::Null);
-        let mut task = json!({ "subject": format!("Book fee run {year}"), "status": "open", "origin": REMIND_ORIGIN });
+        let mut values = json!({ "subject": subject(&year), "status": "open", "role": ROLE });
         if let Some(date) = r.get("postingDate").and_then(Value::as_str) {
-            task["due"] = json!(format!("{date}T00:00:00Z"));
+            values["dueDate"] = json!(date);
         }
-        let t = format!("t{i}");
-        ops.push(json!({ "op": "create", "ref": t, "room": "agathe", "types": { TASK: task } }));
-        ops.push(json!({ "op": "link", "reference": "tasks:Task.concerns", "from": t, "to": id }));
-        if let Some(creator) = view["created_by"].as_str() {
-            ops.push(json!({ "op": "link", "reference": "tasks:Task.assignees", "from": t, "to": creator }));
-        }
+        ops.push(json!({ "op": "attach", "id": id, "type": TASK, "values": values }));
         reminded.push(json!(id));
+    }
+    let legacy = query_ids(host, TASK, LEGACY_FILTER, LEGACY_BUDGET)?;
+    for task in &legacy {
+        ops.push(
+            json!({ "op": "update", "id": task, "types": { TASK: { "status": "cancelled" } } }),
+        );
     }
     if !ops.is_empty() {
         host.order(&Value::Array(ops))?;
     }
-    Ok(json!({ "reminded": reminded }))
+    Ok(json!({ "reminded": reminded, "cancelled": legacy }))
 }
 
 #[cfg(test)]

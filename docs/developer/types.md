@@ -11,10 +11,11 @@ All types live in the namespace `agathe:`. Source: `i3cm/types/agathe.ts`; the n
   are credited to. It requires `members:FeeClass` and is imprinted on it, so every fee
   class carries it, also those that existed before the module was activated. It lives
   with the fee class in the room `members`.
-- A `FeeRun` stands for one year and lives in the room `agathe`. `postingDate` is the
-  posting date of its entries, `reminderDate` the day from which its creator is
-  reminded with a task. `bookingText` is the text of its entries before year and member
-  number, in the association's language; "Membership fee" if it is empty.
+- A `FeeRun` stands for one year and lives in the room `agathe`. `postingDate` is the posting date
+  of its entries, `reminderDate` the day from which it carries a task (`tasks:Task`, attached by the
+  reminder) for the treasurer's role, until it is booked ([operations.md](operations.md#reminder)).
+  `bookingText` is the text of its entries before year and member number, in the association's
+  language; "Membership fee" if it is empty.
 
 Named filters: `@planned` (fee runs with `status = 'planned'`) and `@unassigned` (fee
 classes without a revenue account, `revenueAccount.empty()`).
