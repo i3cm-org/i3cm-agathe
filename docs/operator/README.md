@@ -2,10 +2,11 @@
 
 ## Requirements
 
-- An i3cm instance with kernel 0.12.6 or later (`minKernel` in `i3cm/module.ts`; an older kernel
+- An i3cm instance with kernel 0.12.8 or later (`minKernel` in `i3cm/module.ts`; an older kernel
   refuses to install the package, `module.kernel_too_old`) and the modules `members` (0.3.0 or
-  later), `accounting` (0.5.0 or later) and `tasks` installed; `base` is always there.
-  `members` 0.3.1 or later and `accounting` 0.5.1 or later, which need kernel 0.12.8, are
+  later), `accounting` (0.5.0 or later) and `tasks` (0.7.0-alpha.7 or later) installed; `base` is
+  always there. Kernel 0.12.8 does not check the versions of required modules: install a `tasks`
+  that is recent enough first. `members` 0.3.1 or later and `accounting` 0.5.1 or later are
   recommended: with them the registrar may rebuild the groups, a tax advisor's access to the chart
   of accounts ends with the last mandate, and several departments, fiscal years or desks can be
   created in one order.
@@ -19,7 +20,7 @@ The code is a Cargo workspace in `ops/` with two crates:
 | Crate | Content |
 |---|---|
 | `agathe-logic` | the operation and the schedule in plain Rust, written against a small `Host` trait and tested without the kernel |
-| `agathe-ops` | the component for the kernel's WIT world `i3cm:module@0.11.0` (`ops/wit/module.wit`); it dispatches by operation name to the logic crate |
+| `agathe-ops` | the component for the kernel's WIT world `i3cm:module@0.12.0` (`ops/wit/module.wit`); it dispatches by operation name to the logic crate |
 
 ```sh
 cd ops
@@ -28,18 +29,19 @@ cargo build --release --target wasm32-wasip2 -p agathe-ops
 ```
 
 The build needs Rust with the target `wasm32-wasip2`. The repository's CI runs the shared push
-workflow of i3cm-org on every push (formatting, clippy, build and tests of `ops/`). The type check
-against the kernel needs the packages of the required modules and is switched on in CI once they are
-published.
+workflow of i3cm-org on every push (formatting, the type check, clippy, build and tests of `ops/`).
+The type check runs against the kernel at `kernel-ref` with the published packages of `members`
+0.3.2, `accounting` 0.5.2 and `tasks` 0.7.0-alpha.7 (`module-deps` in `.github/workflows/ci.yml`,
+each with its SHA-256).
 
 `ops/wit/module.wit` is a copy of the kernel's interface file at the kernel version named in its
-first line (`i3cm:module@0.11.0`, kernel 0.12.6); it is not edited here. The module calls only
-`get`, `query`, `ends` and `order`, whose meaning did not change since the interface it was built
-against before (`i3cm:module@0.6.6`). The CI's lint step (`.github/check-wit.sh`) fails unless the
-workflow's `kernel-ref` is `v<minKernel>`, the kernel checkout is at that tag, the copy's header
-comment names that tag, and the copy from its `package` line on equals `wit/module.wit` of the
-kernel at that tag. When `minKernel` rises, update the copy, its header comment and `kernel-ref`
-together.
+first line (`i3cm:module@0.12.0`, kernel 0.12.8); it is not edited here. The module calls only
+`get`, `query`, `order` and `may` (for `write` only); nothing it uses changed meaning since the
+interfaces it was built against before (`i3cm:module@0.11.0` and `@0.6.6`). The CI's lint step
+(`.github/check-wit.sh`) fails unless the workflow's `kernel-ref` is `v<minKernel>`, the kernel
+checkout is at that tag, the copy's header comment names that tag, and the copy from its `package`
+line on equals `wit/module.wit` of the kernel at that tag. When `minKernel` rises, update the copy,
+its header comment and `kernel-ref` together.
 
 ## Package
 
@@ -58,10 +60,8 @@ node $KERNEL/tools/typecat/pack.mjs $KERNEL/types . \
 
 The package holds the browser code of the page (`ui/agathe/`) and the checked icons of
 `i3cm/ui/icons/` (`ui/agathe/icons/`, served under `/v1/ui/modules/agathe/icons/`). The server lists
-the page (`GET /v1/ui/pages`). From kernel 0.12.7 the frame reads that list and shows `setup` under
-**Administration** in the tree, to holders of `agathe:treasurer` and tenant administrators. The
-frame of kernel 0.12.6 does not read the list: it shows a header button for the page to everyone who
-uses the system.
+the page (`GET /v1/ui/pages`), and the frame shows `setup` under **Administration** in the tree, to
+holders of `agathe:treasurer` and tenant administrators.
 
 ## Signing and trust
 
@@ -99,7 +99,15 @@ activates the module per tenant ([../tenant-admin/README.md](../tenant-admin/REA
 
 ## Upgrades
 
-The module has no upgrade steps.
+The module has no upgrade hook and no upgrade steps to run by hand.
+
+**To 0.5.0:** install `tasks` 0.7.0-alpha.7 or later first, on kernel 0.12.8 or later. The reminder
+then attaches `tasks:Task` to the fee runs instead of creating tasks of its own. The separate
+reminder tasks of earlier versions (`origin` `agathe:remind`) that are still open are cancelled by
+the daily schedule `remind`, at most 100 per run, in runs that attach no task and in an order of
+their own; nothing runs at the upgrade itself, so the upgrade cannot hold up a tenant. The profile
+`agathe:system` no longer includes `tasks:worker`: the module's account reaches only tasks in the
+room `agathe`.
 
 When a tenant moves to kernel 0.12, the kernel does not carry over assignments of
 `agathe:treasurer`, because it includes `accounting:clerk`; the tenant administrator assigns it

@@ -25,10 +25,9 @@ Declared in `pages` of `i3cm/module.ts`; its body is the template
 
 The page only reads; fee classes without a revenue account come first. Names link to the object in
 the frame (`objectHref`), where the revenue account is set. The server lists it to holders of the
-profile (`GET /v1/ui/pages`). From kernel 0.12.7 the frame reads that list and shows `setup` under
-**Administration** in the tree, to holders of `agathe:treasurer` and tenant administrators. The
-frame of kernel 0.12.6 does not read the list: it shows a header button for the page to everyone who
-uses the system. The module declares no `work` page, so it needs no `main`.
+profile (`GET /v1/ui/pages`), and the frame shows `setup` under **Administration** in the tree, to
+holders of `agathe:treasurer` and tenant administrators. The module declares no `work` page, so it
+needs no `main`.
 
 ## Icons
 
@@ -63,5 +62,16 @@ tenant's scheme. Templates and icons carry no fixed colour values. **Planned:** 
 classes for states once the kernel's colour scheme names them (it names none yet): a fee run
 `planned` as in progress and `booked` as done, a fee class without a revenue account as a warning.
 
-Pages, default views, icons, icon weights and the colour start number need kernel 0.12.6 or later
-(`minKernel` in `i3cm/module.ts`).
+Pages, default views, icons, icon weights and the colour start number need kernel 0.12.6 or later;
+the module as a whole needs kernel 0.12.8 (`minKernel` in `i3cm/module.ts`).
+
+## The task of a fee run
+
+A due fee run carries the part type `tasks:Task` ([operations.md](operations.md#reminder)). The
+views of `tasks` show it: "Open" and "By role" (role `agathe:treasurer`) to everyone who may read
+the task part: holders of `agathe:treasurer`, and holders of `tasks:reader` or `tasks:worker`, whose
+rights act from the root room; the views by date show it by its `dueDate`. The module's own views
+show the fee run as before. **Planned:** once the kernel knows display kinds (`@displayKind`,
+`@displays`), `agathe:FeeRun` declares that it displays `tasks:Task` with the action `run` ("Book
+fee run"), so that the row of a fee run in the lists of tasks books it; kernel 0.12.8 does not know
+these declarations yet.

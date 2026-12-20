@@ -32,6 +32,22 @@ in `i3cm/module.ts`. The operation runs with the caller's rights.
   Memberships without a fee class are left out without being counted.
 - The run's status becomes `booked`, also when no membership was active in the year. A run is
   booked once.
+- If the run carries a task (`tasks:Task`, attached by the [reminder](#reminder)), the same order
+  ends its links and detaches it: the task ends with the booking. The kernel refuses to detach a
+  type while a reference that needs it is still linked, so the order first ends every link at the
+  ends `assignees`, `escalateTo`, `editor`, `concerns`, `series`, `current`, `occurrences` and
+  `currentOf`, also links the module never makes; `tasks` refuses `parent` and `subtasks` for a
+  task with a role. A deadline (`tasks:Deadline`, a facet that requires the task) is detached
+  first. Detaching needs `delete` on both types in the room `agathe`, which `agathe:treasurer`
+  gives. Ending the links needs `write` on the task part only. The exception is the ends
+  `occurrences` and `currentOf`: there the links belong to the other tasks. If someone made the
+  run's task the template or the current occurrence of a series, and the caller may not write
+  those tasks, the kernel refuses the booking.
+- `run` learns whether the run carries a task from the object as the caller reads it: the kernel
+  lists only the parts the caller may read. A caller who cannot read `tasks:Task` books the run and
+  leaves the task attached; it then has to be detached by hand. A caller who reads `tasks:Task` but
+  not `tasks:Deadline` cannot book a run whose task carries a deadline: the kernel refuses to detach
+  the task while the deadline needs it. `agathe:treasurer` reads both types.
 
 The answer is `{ "id", "booked", "skipped", "withoutDebtor", "entries" }`: the number
 of entries booked, the number of memberships skipped for a zero fee, the number of
@@ -73,19 +89,54 @@ the sum with the receivable, so with a revenue account of category `S` it answer
 
 ## Reminder
 
-The schedule `remind` runs daily (`FREQ=DAILY`) as the module's account. For each fee
-run that is `planned` and whose `reminderDate` is today or earlier, it creates one task
-in the room `agathe`:
+The schedule `remind` runs daily (`FREQ=DAILY`) as the module's account. It looks at the fee runs
+that are `planned`, whose `reminderDate` is today or earlier and that are not frozen
+(`status = 'planned' and reminderDate <= today() and _frozen = false`), and attaches the part type
+`tasks:Task` to each that does not carry it yet:
 
-- `subject` `Book fee run <year>`, `status` `open`, `origin` `agathe:remind`;
-- `due` on the run's posting date (00:00 UTC);
-- `concerns` the fee run, and assigned (`assignees`) to whoever created the run.
+```json
+{"op": "attach", "id": "<fee run>", "type": "tasks:Task",
+ "values": {"subject": "Fee run 2026 is due for booking", "status": "open",
+            "role": "agathe:treasurer", "dueDate": "2026-02-01"}}
+```
 
-A fee run that already has a task with `origin` `agathe:remind` gets no second one; it
-is skipped and does not count towards the limit. One run of the schedule creates at
-most 100 reminder tasks, looking at up to 10,000 due fee runs; the rest follows the
-next day. The answer is `{ "reminded": [...] }`
-with the IDs of the fee runs that got a task.
+- `subject` names the run's year; `dueDate` is the run's posting date (left out if the run has
+  none).
+- `role` is the responsible role, the treasurer's profile. The module names no assignees, links
+  nothing to `concerns` and sets no `recurrence` and no parent: the task is the fee run itself.
+  Whoever holds `agathe:treasurer` reads and works on it.
+- Only the module's own account writes the role: on an object that carries a type of `agathe`,
+  `tasks` (0.7.0-alpha.7 or later) refuses a role written by anyone else (`tasks.role_reserved`).
+- A run that already carries `tasks:Task` gets nothing, whatever the task's status. From `tasks`
+  0.7.0-alpha.8 on, a task with a role cannot be set `done` or `cancelled`
+  (`tasks.status_reserved`): it ends only when the run is booked (`run` detaches it). With
+  0.7.0-alpha.7 a holder of the task's rights can still close it; that does not book the run, and
+  the reminder does not open it again. A fee run that is not to be booked is deleted, and its task
+  with it.
+
+One run of the schedule attaches the task to at most 100 fee runs, looking at up to 10,000 due fee
+runs (those that carry a task included); the rest follows the next day. The order expects the
+versions of the runs it read (`expectVersions`): if a run changed meanwhile, the whole order fails
+with `version.changed`, nothing is attached, and the next day's run tries again.
+
+### Old reminder tasks
+
+Versions before 0.5.0 created separate reminder tasks. `remind` cancels those that are still open:
+tasks with `origin` `agathe:remind` and a status other than `done` and `cancelled`, not frozen, at
+most 100 per run (`status` becomes `cancelled`; `tasks` sets `doneAt`). Their links stay as they
+were.
+
+- It does so only in a run that attaches no task, in an order of its own after the query. The
+  kernel has no savepoints: a call that fails aborts the whole order, also what earlier calls of
+  the run wrote. Kept apart this way, an old task that cannot be cancelled never holds up a new
+  reminder.
+- It asks first (`may`, `write@tasks:Task`) and leaves out the tasks it may not write; they are
+  named in `skipped` and do not count towards the 100; it looks at up to 1,000 open old tasks per
+  run.
+
+The answer is `{ "reminded": [...], "legacyDeferred": true, "cancelled": [] }` in a run that
+attached tasks, else `{ "reminded": [], "cancelled": [...], "skipped": [...] }`: the IDs of the fee
+runs that got a task, of the old tasks cancelled and of those left out.
 
 ## Errors
 
@@ -95,6 +146,9 @@ Errors of the module carry `error_id`, `description`, `hint`, `params` and an HT
 
 ## Planned
 
-The reminder keeps creating its tasks in the room `agathe`. **Planned:** how they are assigned
-follows the tasks module on kernel 0.12.
+Once the kernel knows display kinds (`@displayKind`, `@displays`), `agathe:FeeRun` declares that it
+displays `tasks:Task` with the action `run`, so that a fee run in the lists of tasks is booked from
+its row. Kernel 0.12.8 does not know these declarations.
 
+The cancelling of old reminder tasks is to go once no tenant can hold one any more, and with it the
+`write` of `agathe:system` on `tasks:Task`.

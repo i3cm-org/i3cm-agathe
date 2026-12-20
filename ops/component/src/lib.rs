@@ -24,15 +24,8 @@ impl Host for Kernel<'_> {
         parse(self.0.query(t, &filter.to_string()))
     }
 
-    fn ends(&self, id: &str, end: &str, offset: u32, limit: u32) -> Result<Vec<String>, String> {
-        let v = parse(self.0.ends(id, end, offset, limit))?;
-        Ok(v.as_array()
-            .map(|a| {
-                a.iter()
-                    .filter_map(|x| x.as_str().map(String::from))
-                    .collect()
-            })
-            .unwrap_or_default())
+    fn may(&self, id: &str, art: &str) -> Result<bool, String> {
+        self.0.may(id, art, None)
     }
 
     fn order(&self, ops: &Value) -> Result<Value, String> {

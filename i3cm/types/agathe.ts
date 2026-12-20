@@ -23,7 +23,7 @@ export class FeeRun {
   @indexed year!: Int;
   /** Posting date of the entries. */
   @indexed postingDate!: LocalDate;
-  /** When the treasurer is reminded with a task. */
+  /** From this day on the fee run carries a task for the treasurer's role, until it is booked. */
   @indexed reminderDate!: LocalDate;
   receivablesAccount!: Ref<Account, "feeRuns">;
   @indexed status!: Enum<"planned" | "booked">;

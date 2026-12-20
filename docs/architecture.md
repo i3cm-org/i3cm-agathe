@@ -16,15 +16,17 @@
 ## A module on top of other modules
 
 `agathe` requires `members`, `accounting` and `tasks`. It changes none of their types or code; it
-adds a part and reference ends of its own:
+adds parts and reference ends of its own:
 
 ```
 members:FeeClass ──(part)── agathe:FeeClassPosting ──revenueAccount──▶ accounting:Account
                                                                             ▲
 agathe:FeeRun ──receivablesAccount─────────────────────────────────────────┘
-      │ entries
-      ▼
-accounting:JournalEntry (drafts, one per membership)      tasks:Task (reminder, concerns the run)
+  │   │ entries
+  │   ▼
+  │ accounting:JournalEntry (drafts, one per membership)
+  │
+  └─(part, from the reminder date until booked)── tasks:Task (role agathe:treasurer)
 ```
 
 - The link from a fee class to its revenue account is a part that `agathe` puts on every
@@ -35,14 +37,15 @@ accounting:JournalEntry (drafts, one per membership)      tasks:Task (reminder, 
   `accounting`, in one order, in the caller's identity
   ([decision 0002](decisions/0002-fee-run-books-drafts-in-one-order.md)). From there `accounting`'s
   rules apply: finalizing, balance checks, open items, invoice data.
-- A daily schedule creates reminder tasks of `tasks`, as the module's own account
-  ([decision 0003](decisions/0003-reminders-as-tasks.md)).
+- A daily schedule, as the module's own account, attaches `tasks:Task` to each planned fee run whose
+  reminder date has come, with the treasurer's role; booking the run detaches it
+  ([decision 0011](decisions/0011-the-task-is-a-part-of-the-fee-run.md)).
 
 ## Rooms
 
 | Room | Holds |
 |---|---|
-| `agathe` | fee runs and their reminder tasks |
+| `agathe` | fee runs, with their tasks; the separate reminder tasks of versions before 0.5.0 |
 
 The booking part of a fee class lives with the fee class in the room `members`; the entries of a
 fee run are created in the room of the caller's accounting desk
@@ -54,9 +57,13 @@ The profile `agathe:treasurer` (`assign: "person"`) includes `members:reader` an
 `accounting:clerk`, so the fee run works with the treasurer's rights in both modules. Like every
 clerk, the treasurer books at an accounting desk: accounting assigns its profile `accounting:desk`
 at the desk's room, and the treasurer reaches the entries there, not those of other desks. The
-treasurer also reads and writes the booking part of fee classes in the room `members`. No profile of
-`agathe` places or removes objects; `agathe` moves nothing. The module's own account `system`
-(profile `agathe:system`, `assign: "account"`) only runs the reminder schedule.
+treasurer also reads and writes the booking part of fee classes in the room `members`, and reads,
+writes and deletes (detaches) the task of a fee run, and reads and deletes a deadline put on it, in
+the room `agathe`: `agathe:treasurer` is the role the task names. No profile of `agathe` places or
+removes objects; `agathe` moves nothing. The module's own account `system` (profile `agathe:system`,
+`assign: "account"`) only runs the reminder schedule: it reads fee runs and reads, creates
+(attaches) and writes `tasks:Task` in the room `agathe`. Only this account writes the role of a task
+on a fee run; `tasks` refuses it from anyone else.
 
 ## Signing
 
@@ -75,7 +82,8 @@ Requires `base`, `members`, `accounting` and `tasks`.
   lines; the fee entries use its attributes `dueDate`, `serviceStart` and `serviceEnd`
   and its type `accounting:Debtor`.
 - `members`, from version 0.3.0.
-- `tasks`: the reminder is a `tasks:Task`.
+- `tasks`, from version 0.7.0-alpha.7: the reminder is the part type `tasks:Task` with a role,
+  attached to the fee run; from that version only the module's own account writes the role.
 
 ## Frozen entries
 
@@ -87,8 +95,8 @@ so freezing an entry does not touch it.
 
 Releases are for kernel 0.12 only: the state for kernel 0.11 stays at the existing tags.
 
-**Planned:** classes for the states once the colour scheme names them; the page `setup` in the
-module administration once the frame places pages from the server's list.
+**Planned:** classes for the states once the colour scheme names them; `@displays(tasks:Task)` with
+the action `run` on `agathe:FeeRun` once the kernel knows display kinds (kernel 0.12.8 does not).
 
 **Planned:** the module's own signature: the package signature stays, and the author keeps a signed list in
 addition (see [operator/README.md](operator/README.md#signing-and-trust)).
