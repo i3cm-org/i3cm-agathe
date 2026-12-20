@@ -96,6 +96,13 @@ icon weight orders an object's icons, highest first: 50 for `agathe:FeeRun`, 10 
 on the scheme's circle is 19 (`color.start`). Marking the states of fee runs and fee classes without
 a revenue account waits for classes for states: the kernel's colour scheme names none yet.
 
+## Changes in 0.4.1
+
+The module's code is built against the kernel's interface of kernel 0.12.6 (`i3cm:module@0.11.0`),
+the kernel it needs (`minKernel`); 0.4.0 was built against an older interface, which the kernel
+still ran. Nothing else changes: no data, no types, no rights. The CI checks that
+`ops/wit/module.wit` is the interface file of the kernel named by `minKernel`.
+
 ## Upgrading from 0.3
 
 After the tenant moves to kernel 0.12, assign `agathe:treasurer` again (the kernel does not carry it

@@ -18,7 +18,7 @@ The code is a Cargo workspace in `ops/` with two crates:
 | Crate | Content |
 |---|---|
 | `agathe-logic` | the operation and the schedule in plain Rust, written against a small `Host` trait and tested without the kernel |
-| `agathe-ops` | the component for the kernel's WIT world `i3cm:module` (`ops/wit/module.wit`); it dispatches by operation name to the logic crate |
+| `agathe-ops` | the component for the kernel's WIT world `i3cm:module@0.11.0` (`ops/wit/module.wit`); it dispatches by operation name to the logic crate |
 
 ```sh
 cd ops
@@ -32,7 +32,11 @@ against the kernel needs the packages of the required modules and is switched on
 published.
 
 `ops/wit/module.wit` is a copy of the kernel's interface file at the kernel version named in its
-first line; it is not edited here.
+first line (`i3cm:module@0.11.0`, kernel 0.12.6); it is not edited here. The module calls no host
+function whose meaning changed since the earlier interface it was built against. The CI's lint step
+(`.github/check-wit.sh`) fails unless the workflow's `kernel-ref` is `v<minKernel>` and the copy,
+apart from its header comment, equals `wit/module.wit` of the kernel at that tag; when `minKernel`
+rises, update the copy and `kernel-ref` together.
 
 ## Package
 
