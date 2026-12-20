@@ -25,10 +25,10 @@ Declared in `pages` of `i3cm/module.ts`; its body is the template
 
 The page only reads; fee classes without a revenue account come first. Names link to the object in
 the frame (`objectHref`), where the revenue account is set. The server lists it to holders of the
-profile (`GET /v1/ui/pages`). The frame of kernel 0.12.6 does not read that list yet: it shows a
-header button for each page template of a module and opens the module's first template, here
-`setup`, for everyone who uses the system. The module declares no `work` page, so it needs no
-`main`.
+profile (`GET /v1/ui/pages`). From kernel 0.12.7 the frame reads that list and shows `setup` under
+**Administration** in the tree, to holders of `agathe:treasurer` and tenant administrators. The
+frame of kernel 0.12.6 does not read the list: it shows a header button for the page to everyone who
+uses the system. The module declares no `work` page, so it needs no `main`.
 
 ## Icons
 
@@ -60,8 +60,8 @@ the kernel allows for icons, no references outside the file, and as colour only 
 
 `color = { start: 19 }` in `i3cm/module.ts`: the module's first colour on the colour circle of the
 tenant's scheme. Templates and icons carry no fixed colour values. **Planned:** the states get
-classes for states once the colour scheme names them (that of kernel 0.12.6 names none): a fee run `planned` as in progress and
-`booked` as done, a fee class without a revenue account as a warning.
+classes for states once the kernel's colour scheme names them (it names none yet): a fee run
+`planned` as in progress and `booked` as done, a fee class without a revenue account as a warning.
 
 Pages, default views, icons, icon weights and the colour start number need kernel 0.12.6 or later
 (`minKernel` in `i3cm/module.ts`).

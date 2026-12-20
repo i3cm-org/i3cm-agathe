@@ -58,9 +58,12 @@ run beforehand with a task. The module is meant to be signed with a key of its o
 anyone can build and sign their own module.
 
 It requires `base`, `members` (0.3.0 or later), `accounting` (0.5.0 or later) and `tasks`, and
-changes none of them. It needs kernel 0.12.6 or later (`minKernel`), which has assignments as
-objects (`base:Assignment`), placement rules, `assign` on profiles, rights without a room, pages,
-default views and icons. This repository holds the
+changes none of them. `members` 0.3.1 and `accounting` 0.5.1 are recommended; they need kernel
+0.12.8. With them the registrar may rebuild the groups, a tax advisor's access to the chart of
+accounts ends with the last mandate, and several departments, fiscal years or desks can be created
+in one order. The module itself needs kernel 0.12.6 or later (`minKernel`), which has assignments
+as objects (`base:Assignment`), placement rules, `assign` on profiles, rights without a room,
+pages, default views and icons. This repository holds the
 declarative part (types, views, texts) and the code (`ops/`, a WebAssembly component).
 
 ## Fee runs at a desk
@@ -77,12 +80,12 @@ clerk and desk belong together.
 Beside its views the module declares one page, `setup` ("Revenue accounts of the fee classes"), at
 the level of module administration, for holders of `agathe:treasurer`. It lists every fee class with
 its revenue account, those without one first, each a link to the object; the account is set in the
-views. The page only reads. The server lists the pages a caller may see (`GET /v1/ui/pages`). The
-frame of kernel 0.12.6 does not read that list yet: it shows a header button for each page template
-of a module and opens the module's first template, so `setup` opens from a header button, shown to
-everyone who uses the system; the server still checks every request, and a caller without the
-treasurer's rights sees the error. The generic page for profiles the kernel plans, not in its frame
-yet, is to offer `agathe:treasurer`.
+views. The page only reads. The server lists the pages a caller may see (`GET /v1/ui/pages`). From
+kernel 0.12.7 the frame reads that list and shows `setup` under **Administration** in the tree, to
+holders of `agathe:treasurer` and tenant administrators. The frame of kernel 0.12.6 does not read
+the list: it shows a header button for the page to everyone who uses the system. The server still
+checks every request, and a caller without the treasurer's rights sees the error. The generic page
+for profiles the kernel plans, not in its frame yet, is to offer `agathe:treasurer`.
 
 Both types have a default view with their icon (`@defaultView`), so they show with it in search
 hits and mixed lists and link to their view. Each view also names an icon per type it shows
@@ -91,8 +94,7 @@ are in `i3cm/ui/icons/`, drawn in `currentColor` only; the packer carries them i
 icon weight orders an object's icons, highest first: 50 for `agathe:FeeRun`, 10 for
 `agathe:FeeClassPosting`, which stands behind the icon of the fee class. The module's first colour
 on the scheme's circle is 19 (`color.start`). Marking the states of fee runs and fee classes without
-a revenue account waits for classes for states: the colour scheme of kernel 0.12.6 names none
-yet.
+a revenue account waits for classes for states: the kernel's colour scheme names none yet.
 
 ## Upgrading from 0.3
 

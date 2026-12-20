@@ -4,6 +4,7 @@
 - Note (2026-12-16): on kernel 0.12.6 the server lists the page to holders of `agathe:treasurer`;
   its frame does not read that list yet and shows the page as a header button to everyone who uses
   the system. The server checks every request the page makes.
+- Note (2026-12-20): from kernel 0.12.7 the frame reads the list and places the pages by level.
 - Date: 2026-12-08
 
 ## Context

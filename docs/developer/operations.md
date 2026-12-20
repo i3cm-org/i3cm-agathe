@@ -10,8 +10,8 @@ in `i3cm/module.ts`. The operation runs with the caller's rights.
 
 - The drafts are created in the room of an accounting desk (`accounting:Desk`, its end `room`), in
   the caller's identity. With `desk`, that desk; without it, the one desk the caller can read.
-  The caller needs the clerk's rights there: `accounting:clerk` at the room `accounting` and the
-  desk's profile, which accounting assigns to the desk's clerk.
+  The caller needs the clerk's rights: `accounting:clerk` (assigned without a room, normally through
+  `agathe:treasurer`) and the desk's profile, which accounting assigns to the desk's clerk.
 
 - It takes the memberships active in the run's year: entry on or before 31 December,
   and no exit or an exit on or after 1 January of that year.
