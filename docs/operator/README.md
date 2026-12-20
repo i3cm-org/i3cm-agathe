@@ -6,9 +6,9 @@
   refuses to install the package, `module.kernel_too_old`) and the modules `members` (0.3.0 or
   later), `accounting` (0.5.0 or later) and `tasks` installed; `base` is always there.
   `members` 0.3.1 or later and `accounting` 0.5.1 or later, which need kernel 0.12.8, are
-  recommended: with them
-  the registrar may rebuild the groups, a tax advisor's access to the chart of accounts ends with
-  the last mandate, and several departments, fiscal years or desks can be created in one order.
+  recommended: with them the registrar may rebuild the groups, a tax advisor's access to the chart
+  of accounts ends with the last mandate, and several departments, fiscal years or desks can be
+  created in one order.
 - No settings, no secrets and no services of its own. The module's code runs inside the kernel as a
   WebAssembly component; its schedule runs daily in the kernel.
 
