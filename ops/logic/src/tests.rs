@@ -491,7 +491,7 @@ fn remind_cancels_old_reminder_tasks_on_a_day_without_attaches() {
     f.denied = vec!["old1".into()];
     let out = remind(&f).unwrap();
     assert_eq!(out["reminded"], json!([]));
-    let cancelled: Vec<&String> = old[..LEGACY_BUDGET]
+    let cancelled: Vec<&String> = old[..=LEGACY_BUDGET]
         .iter()
         .filter(|t| *t != "old1")
         .collect();
@@ -506,11 +506,24 @@ fn remind_cancels_old_reminder_tasks_on_a_day_without_attaches() {
     let orders = f.orders.borrow();
     assert_eq!(orders.len(), 1);
     let ops = ops_of(&orders[0]);
-    assert_eq!(ops.len(), LEGACY_BUDGET - 1);
+    assert_eq!(ops.len(), LEGACY_BUDGET);
     assert_eq!(
         ops[0],
         json!({ "op": "update", "id": "old0", "types": { TASK: { "status": "cancelled" } } })
     );
+}
+
+#[test]
+fn old_tasks_it_may_not_write_do_not_take_the_budget() {
+    let mut f = club("planned");
+    let old: Vec<String> = (0..LEGACY_BUDGET * 2).map(|i| format!("old{i}")).collect();
+    f.results.insert(TASK.into(), old.clone());
+    // the first budget's worth cannot be written
+    f.denied = old[..LEGACY_BUDGET].to_vec();
+    let out = remind(&f).unwrap();
+    assert_eq!(out["skipped"], json!(old[..LEGACY_BUDGET]));
+    assert_eq!(out["cancelled"], json!(old[LEGACY_BUDGET..]));
+    assert_eq!(ops_of(&f.orders.borrow()[0]).len(), LEGACY_BUDGET);
 }
 
 #[test]

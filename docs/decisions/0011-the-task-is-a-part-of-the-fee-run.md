@@ -24,12 +24,12 @@ module's own account writes that role (`tasks.role_reserved` for anyone else).
    `recurrence`, no parent.
 2. Booking the run (`run`) ends the task's links, detaches a deadline put on it, and detaches the
    task in the same order as the booking, also when others linked or added what the module never
-   makes.
-   The task ends only by detaching; the module never sets it `done`. A run that carries a task gets
-   no second one, whatever its status.
+   makes. The task ends only by detaching; the module never sets it `done`. A run that carries a
+   task gets no second one, whatever its status.
 3. Only the module's own account writes the role. `agathe:treasurer` reads, writes and deletes
-   (detaches) `tasks:Task` in the room `agathe`; `agathe:system` reads, creates and writes it there
-   and no longer includes `tasks:worker`.
+   (detaches) `tasks:Task` and reads and deletes `tasks:Deadline` in the room `agathe`;
+   `agathe:system` reads, creates and writes `tasks:Task` there and no longer includes
+   `tasks:worker`.
 4. The separate reminder tasks of earlier versions that are still open are cancelled by `remind`,
    bounded per run, only in runs that attach nothing and only those it may write, not by an upgrade
    hook. The attach order expects the versions of the runs it read.

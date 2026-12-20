@@ -39,14 +39,15 @@ in `i3cm/module.ts`. The operation runs with the caller's rights.
   `currentOf`, also links the module never makes; `tasks` refuses `parent` and `subtasks` for a
   task with a role. A deadline (`tasks:Deadline`, a facet that requires the task) is detached
   first. Detaching needs `delete` on both types in the room `agathe`, which `agathe:treasurer`
-  gives. Ending the links needs `write` on the task part only, except at `occurrences` and
-  `currentOf`, where the links are data of the other tasks: a run whose task someone made the
-  template or current occurrence of a series of tasks the caller may not write is refused by the
-  kernel.
-- Whether the run carries a task, `run` learns from the object as the caller reads it: the kernel
-  lists only the parts the caller may read. A caller who does not read `tasks:Task` (one who books
-  without `agathe:treasurer`) leaves a task in place, and the booking fails if the task has to go;
-  the treasurer reads both types.
+  gives. Ending the links needs `write` on the task part only. The exception is the ends
+  `occurrences` and `currentOf`: there the links belong to the other tasks. If someone made the
+  run's task the template or the current occurrence of a series, and the caller may not write
+  those tasks, the kernel refuses the booking.
+- `run` learns whether the run carries a task from the object as the caller reads it: the kernel
+  lists only the parts the caller may read. A caller who cannot read `tasks:Task` books the run and
+  leaves the task attached; it then has to be detached by hand. A caller who reads `tasks:Task` but
+  not `tasks:Deadline` cannot book a run whose task carries a deadline: the kernel refuses to detach
+  the task while the deadline needs it. `agathe:treasurer` reads both types.
 
 The answer is `{ "id", "booked", "skipped", "withoutDebtor", "entries" }`: the number
 of entries booked, the number of memberships skipped for a zero fee, the number of
@@ -130,7 +131,8 @@ were.
   the run wrote. Kept apart this way, an old task that cannot be cancelled never holds up a new
   reminder.
 - It asks first (`may`, `write@tasks:Task`) and leaves out the tasks it may not write; they are
-  named in `skipped`.
+  named in `skipped` and do not count towards the 100; it looks at up to 1,000 open old tasks per
+  run.
 
 The answer is `{ "reminded": [...], "legacyDeferred": true, "cancelled": [] }` in a run that
 attached tasks, else `{ "reminded": [], "cancelled": [...], "skipped": [...] }`: the IDs of the fee

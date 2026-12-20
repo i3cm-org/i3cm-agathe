@@ -17,7 +17,8 @@ export const profiles: ProfileDef[] = [
    */
   { name: "treasurer", assign: "person", includes: ["members:reader", "accounting:clerk"], rights: [
     { sign: "+", art: ["read", "write", "create", "delete"], types: ["agathe:FeeRun"], room: "agathe" },
-    { sign: "+", art: ["read", "write", "delete"], types: ["tasks:Task", "tasks:Deadline"], room: "agathe" },
+    { sign: "+", art: ["read", "write", "delete"], types: ["tasks:Task"], room: "agathe" },
+    { sign: "+", art: ["read", "delete"], types: ["tasks:Deadline"], room: "agathe" },
     { sign: "+", art: ["read", "write"], types: ["agathe:FeeClassPosting"], room: "members" } ] },
   /**
    * Only for the module's account: attaches the task to due fee runs and cancels the reminder tasks

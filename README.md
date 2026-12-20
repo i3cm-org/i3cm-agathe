@@ -103,10 +103,10 @@ a revenue account waits for classes for states: the kernel's colour scheme names
   date; no assignees. Whoever holds `agathe:treasurer` finds it in the views of open tasks and of
   tasks by role of `tasks`. Booking the run (`run`) detaches the task in the same order: the task
   ends with the booking ([decision 0011](docs/decisions/0011-the-task-is-a-part-of-the-fee-run.md)).
-- **Rights.** `agathe:treasurer` reads, writes and deletes (detaches) `tasks:Task` and
-  `tasks:Deadline` in the room `agathe`. `agathe:system` no longer includes `tasks:worker` and no
-  longer reads carriers: it reads fee runs and reads, creates and writes `tasks:Task` in the room
-  `agathe`. Only the module's own account writes the role, as `tasks` requires.
+- **Rights.** `agathe:treasurer` reads, writes and deletes (detaches) `tasks:Task` and reads and
+  deletes `tasks:Deadline` in the room `agathe`. `agathe:system` no longer includes `tasks:worker`
+  and no longer reads carriers: it reads fee runs and reads, creates and writes `tasks:Task` in the
+  room `agathe`. Only the module's own account writes the role, as `tasks` requires.
 - **Requirements.** `tasks` 0.7.0-alpha.7 or later: from that version only a module's own account
   writes the role of a task on its objects (0.7.0-alpha.6, withdrawn, refused that account too), and
   kernel 0.12.8 or later, which `members` 0.3.2 and `accounting` 0.5.2 need too. The code is built
@@ -118,8 +118,8 @@ a revenue account waits for classes for states: the kernel's colour scheme names
 Nothing to do by hand. Separate reminder tasks of earlier versions (`origin` `agathe:remind`, in the
 room `agathe`) that are still open are cancelled by `remind`, at most 100 per run and only in runs
 that attach no task; closed ones stay as they are. Planned fee runs whose reminder date has come get
-their task at the next daily run.
-The module has no upgrade hook: nothing runs at the upgrade that could hold up the tenant.
+their task at the next daily run. The module has no upgrade hook: nothing runs at the upgrade that
+could hold up the tenant.
 
 ## Changes in 0.4.1
 

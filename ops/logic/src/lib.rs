@@ -40,6 +40,10 @@ pub const REMIND_SCAN: usize = 10_000;
 /// Most old reminder tasks one run of `remind` cancels; the rest follows the next day.
 pub const LEGACY_BUDGET: usize = 100;
 
+/// Most open old reminder tasks one run of `remind` looks at, those it may not write included, so
+/// that they do not take the place of others for good.
+pub const LEGACY_SCAN: usize = 1_000;
+
 /// Open old reminder tasks, which `remind` cancels.
 pub const LEGACY_FILTER: &str =
     "origin = 'agathe:remind' and status != 'done' and status != 'cancelled' and _frozen = false";
@@ -382,7 +386,9 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
         for (reference, end) in TASK_ENDS {
             ops.push(json!({ "op": "unlink", "reference": reference, "id": id, "end": end }));
         }
-        // a deadline is a facet that requires the task
+        // a deadline is a facet that requires the task; a facet of another module that requires
+        // tasks:Task would block the detach as well (`type.precondition`), but only
+        // tasks:Deadline exists today
         if carries(&view, DEADLINE) {
             ops.push(json!({ "op": "detach", "id": id, "type": DEADLINE }));
         }
@@ -445,7 +451,10 @@ pub fn remind(host: &dyn Host) -> Result<Value, String> {
     }
     let mut cancelled = vec![];
     let mut skipped = vec![];
-    for task in query_ids(host, TASK, LEGACY_FILTER, LEGACY_BUDGET)? {
+    for task in query_ids(host, TASK, LEGACY_FILTER, LEGACY_SCAN)? {
+        if cancelled.len() >= LEGACY_BUDGET {
+            break;
+        }
         if host.may(&task, "write@tasks:Task")? {
             cancelled.push(task);
         } else {

@@ -58,12 +58,12 @@ The profile `agathe:treasurer` (`assign: "person"`) includes `members:reader` an
 clerk, the treasurer books at an accounting desk: accounting assigns its profile `accounting:desk`
 at the desk's room, and the treasurer reaches the entries there, not those of other desks. The
 treasurer also reads and writes the booking part of fee classes in the room `members`, and reads,
-writes and deletes (detaches) the task of a fee run and a deadline put on it in the room `agathe`:
-`agathe:treasurer` is the role the task names. No profile of `agathe` places or removes objects;
-`agathe` moves nothing. The module's own account `system` (profile `agathe:system`, `assign:
-"account"`) only runs the reminder schedule: it reads fee runs and reads, creates (attaches) and
-writes `tasks:Task` in the room `agathe`. Only this account writes the role of a task on a fee run;
-`tasks` refuses it from anyone else.
+writes and deletes (detaches) the task of a fee run, and reads and deletes a deadline put on it, in
+the room `agathe`: `agathe:treasurer` is the role the task names. No profile of `agathe` places or
+removes objects; `agathe` moves nothing. The module's own account `system` (profile `agathe:system`,
+`assign: "account"`) only runs the reminder schedule: it reads fee runs and reads, creates
+(attaches) and writes `tasks:Task` in the room `agathe`. Only this account writes the role of a task
+on a fee run; `tasks` refuses it from anyone else.
 
 ## Signing
 

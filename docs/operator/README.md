@@ -36,12 +36,12 @@ each with its SHA-256).
 
 `ops/wit/module.wit` is a copy of the kernel's interface file at the kernel version named in its
 first line (`i3cm:module@0.12.0`, kernel 0.12.8); it is not edited here. The module calls only
-`get`, `query`, `may` and `order`, whose meaning did not change since the interfaces it was built
-against before (`i3cm:module@0.11.0` and `@0.6.6`). The CI's lint step (`.github/check-wit.sh`)
-fails unless the workflow's `kernel-ref` is `v<minKernel>`, the kernel checkout is at that tag, the
-copy's header comment names that tag, and the copy from its `package` line on equals
-`wit/module.wit` of the kernel at that tag. When `minKernel` rises, update the copy, its header
-comment and `kernel-ref` together.
+`get`, `query`, `order` and `may` (for `write` only); nothing it uses changed meaning since the
+interfaces it was built against before (`i3cm:module@0.11.0` and `@0.6.6`). The CI's lint step
+(`.github/check-wit.sh`) fails unless the workflow's `kernel-ref` is `v<minKernel>`, the kernel
+checkout is at that tag, the copy's header comment names that tag, and the copy from its `package`
+line on equals `wit/module.wit` of the kernel at that tag. When `minKernel` rises, update the copy,
+its header comment and `kernel-ref` together.
 
 ## Package
 
