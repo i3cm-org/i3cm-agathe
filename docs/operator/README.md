@@ -36,7 +36,7 @@ each with its SHA-256).
 
 `ops/wit/module.wit` is a copy of the kernel's interface file at the kernel version named in its
 first line (`i3cm:module@0.12.0`, kernel 0.12.8); it is not edited here. The module calls only
-`get`, `query`, `ends` and `order`, whose meaning did not change since the interfaces it was built
+`get`, `query`, `may` and `order`, whose meaning did not change since the interfaces it was built
 against before (`i3cm:module@0.11.0` and `@0.6.6`). The CI's lint step (`.github/check-wit.sh`)
 fails unless the workflow's `kernel-ref` is `v<minKernel>`, the kernel checkout is at that tag, the
 copy's header comment names that tag, and the copy from its `package` line on equals
@@ -104,9 +104,10 @@ The module has no upgrade hook and no upgrade steps to run by hand.
 **To 0.5.0:** install `tasks` 0.7.0-alpha.7 or later first, on kernel 0.12.8 or later. The reminder
 then attaches `tasks:Task` to the fee runs instead of creating tasks of its own. The separate
 reminder tasks of earlier versions (`origin` `agathe:remind`) that are still open are cancelled by
-the daily schedule `remind`, at most 100 per run, in the same order as its other writes; nothing
-runs at the upgrade itself, so the upgrade cannot hold up a tenant. The profile `agathe:system` no
-longer includes `tasks:worker`: the module's account reaches only tasks in the room `agathe`.
+the daily schedule `remind`, at most 100 per run, in runs that attach no task and in an order of
+their own; nothing runs at the upgrade itself, so the upgrade cannot hold up a tenant. The profile
+`agathe:system` no longer includes `tasks:worker`: the module's account reaches only tasks in the
+room `agathe`.
 
 When a tenant moves to kernel 0.12, the kernel does not carry over assignments of
 `agathe:treasurer`, because it includes `accounting:clerk`; the tenant administrator assigns it

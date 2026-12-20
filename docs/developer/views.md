@@ -69,7 +69,8 @@ the module as a whole needs kernel 0.12.8 (`minKernel` in `i3cm/module.ts`).
 
 A due fee run carries the part type `tasks:Task` ([operations.md](operations.md#reminder)). The
 views of `tasks` show it: "Open" and "By role" (role `agathe:treasurer`) to everyone who may read
-the task part, here holders of `agathe:treasurer`, and the views by date by its `dueDate`. The
+the task part: holders of `agathe:treasurer`, and holders of `tasks:reader` or `tasks:worker`, whose
+rights act from the root room; the views by date show it by its `dueDate`. The
 module's own views show the fee run as before. **Planned:** once the kernel knows display kinds
 (`@displayKind`, `@displays`), `agathe:FeeRun` declares that it displays `tasks:Task` with the
 action `run` ("Book fee run"), so that the row of a fee run in the lists of tasks books it; kernel

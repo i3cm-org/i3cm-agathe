@@ -58,12 +58,12 @@ The profile `agathe:treasurer` (`assign: "person"`) includes `members:reader` an
 clerk, the treasurer books at an accounting desk: accounting assigns its profile `accounting:desk`
 at the desk's room, and the treasurer reaches the entries there, not those of other desks. The
 treasurer also reads and writes the booking part of fee classes in the room `members`, and reads,
-writes and deletes (detaches) the task of a fee run in the room `agathe`: `agathe:treasurer` is the
-role the task names. No profile of `agathe` places or removes objects; `agathe` moves nothing. The
-module's own account `system` (profile `agathe:system`, `assign: "account"`) only runs the reminder
-schedule: it reads fee runs and reads, creates (attaches) and writes `tasks:Task` in the room
-`agathe`. Only this account writes the role of a task on a fee run; `tasks` refuses it from anyone
-else.
+writes and deletes (detaches) the task of a fee run and a deadline put on it in the room `agathe`:
+`agathe:treasurer` is the role the task names. No profile of `agathe` places or removes objects;
+`agathe` moves nothing. The module's own account `system` (profile `agathe:system`, `assign:
+"account"`) only runs the reminder schedule: it reads fee runs and reads, creates (attaches) and
+writes `tasks:Task` in the room `agathe`. Only this account writes the role of a task on a fee run;
+`tasks` refuses it from anyone else.
 
 ## Signing
 
@@ -83,8 +83,7 @@ Requires `base`, `members`, `accounting` and `tasks`.
   and its type `accounting:Debtor`.
 - `members`, from version 0.3.0.
 - `tasks`, from version 0.7.0-alpha.7: the reminder is the part type `tasks:Task` with a role,
-  attached to the fee run; that version is the first in which a module's own account may write the
-  role of its objects.
+  attached to the fee run; from that version only the module's own account writes the role.
 
 ## Frozen entries
 

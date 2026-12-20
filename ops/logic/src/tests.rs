@@ -1,18 +1,29 @@
 use super::*;
 use std::cell::RefCell;
 
-/// Objects in memory; `query` answers the IDs registered per type and records the filters.
+/// Objects in memory; `query` answers the IDs registered per type and records the filters. `order`
+/// records every call and applies it to a copy of the objects, which replaces them only when the
+/// whole call succeeds. Like the kernel it refuses a changed version (`version.changed`), a second
+/// part of a type (`type.already_attached`), a task detached while a link at one of its ends or
+/// its deadline facet remains (`reference.type_lost`, `type.precondition`).
 #[derive(Default)]
 struct Fake {
-    objects: HashMap<String, Value>,
+    objects: RefCell<HashMap<String, Value>>,
     results: HashMap<String, Vec<String>>,
     queries: RefCell<Vec<(String, String)>>,
     orders: RefCell<Vec<Value>>,
+    /// Objects `may` answers `false` for.
+    denied: Vec<String>,
+}
+
+fn kernel_error(id: &str, status: u16) -> String {
+    json!({ "error_id": id, "status": status }).to_string()
 }
 
 impl Host for Fake {
     fn get(&self, id: &str) -> Result<Value, String> {
         self.objects
+            .borrow()
             .get(id)
             .cloned()
             .ok_or_else(|| error("object.not_found", 404, "not found", "", json!({})))
@@ -33,25 +44,19 @@ impl Host for Fake {
             json!({ "items": page.iter().map(|id| json!({ "id": id })).collect::<Vec<_>>(), "next": next }),
         )
     }
-    fn ends(&self, id: &str, end: &str, offset: u32, limit: u32) -> Result<Vec<String>, String> {
-        let v = self.get(id)?;
-        let all: Vec<String> = v["references"][end]
-            .as_array()
-            .map(|a| {
-                a.iter()
-                    .filter_map(|x| x.as_str().map(String::from))
-                    .collect()
-            })
-            .unwrap_or_default();
-        Ok(all
-            .into_iter()
-            .skip(offset as usize)
-            .take(limit as usize)
-            .collect())
+    fn may(&self, id: &str, _art: &str) -> Result<bool, String> {
+        Ok(!self.denied.iter().any(|d| d == id))
     }
     fn order(&self, ops: &Value) -> Result<Value, String> {
         self.orders.borrow_mut().push(ops.clone());
+        let mut state = self.objects.borrow().clone();
+        for (id, v) in ops["expectVersions"].as_object().into_iter().flatten() {
+            if state.get(id).map(|o| &o["_version"]) != Some(v) {
+                return Err(kernel_error("version.changed", 409));
+            }
+        }
         let mut created = Map::new();
+        let mut touched = vec![];
         for op in ops["ops"]
             .as_array()
             .or(ops.as_array())
@@ -60,8 +65,72 @@ impl Host for Fake {
         {
             if let Some(r) = op["ref"].as_str() {
                 created.insert(r.to_string(), json!(format!("id-{r}")));
+                continue;
             }
+            let (Some(id), Some(o)) = (
+                op["id"].as_str(),
+                op["id"].as_str().and_then(|id| state.get_mut(id)),
+            ) else {
+                continue;
+            };
+            let t = op["type"].as_str().unwrap_or_default();
+            match op["op"].as_str().unwrap_or_default() {
+                "attach" => {
+                    if carries(o, t) {
+                        return Err(kernel_error("type.already_attached", 409));
+                    }
+                    o["parts"]
+                        .as_array_mut()
+                        .unwrap()
+                        .push(json!({ "type": t, "attributes": op["values"].clone() }));
+                }
+                "detach" => {
+                    if t == TASK {
+                        if TASK_ENDS.iter().any(|(_, end)| {
+                            o["references"][*end]
+                                .as_array()
+                                .is_some_and(|a| !a.is_empty())
+                        }) {
+                            return Err(json!({ "error_id": "integrity.violated", "status": 409,
+                                "params": { "violations": [{ "error_id": "reference.type_lost" }] } })
+                            .to_string());
+                        }
+                        if carries(o, DEADLINE) {
+                            return Err(json!({ "error_id": "integrity.violated", "status": 409,
+                                "params": { "violations": [{ "error_id": "type.precondition" }] } })
+                            .to_string());
+                        }
+                    }
+                    o["parts"]
+                        .as_array_mut()
+                        .unwrap()
+                        .retain(|p| p["type"] != t);
+                }
+                "unlink" => {
+                    if let Some(end) = op["end"].as_str() {
+                        o["references"][end] = json!([]);
+                    }
+                }
+                "update" => {
+                    for (ty, attrs) in op["types"].as_object().into_iter().flatten() {
+                        for p in o["parts"].as_array_mut().unwrap() {
+                            if p["type"] == *ty {
+                                for (k, v) in attrs.as_object().into_iter().flatten() {
+                                    p["attributes"][k] = v.clone();
+                                }
+                            }
+                        }
+                    }
+                }
+                _ => continue,
+            }
+            touched.push(id.to_string());
         }
+        for id in touched {
+            let o = state.get_mut(&id).unwrap();
+            o["_version"] = json!(o["_version"].as_i64().unwrap_or(0) + 1);
+        }
+        *self.objects.borrow_mut() = state;
         Ok(Value::Object(created))
     }
 }
@@ -72,18 +141,19 @@ fn obj(t: &str, attrs: Value, refs: Value) -> Value {
 
 fn club(status: &str) -> Fake {
     let mut f = Fake::default();
-    f.objects.insert("run".into(), obj(RUN, json!({ "year": 2026, "postingDate": "2026-02-01", "reminderDate": "2026-01-15", "status": status }), json!({ "receivablesAccount": ["recv"] })));
-    f.objects.insert(
+    f.objects.get_mut().insert("run".into(), obj(RUN, json!({ "year": 2026, "postingDate": "2026-02-01", "reminderDate": "2026-01-15", "status": status }), json!({ "receivablesAccount": ["recv"] })));
+    f.objects.get_mut().insert(
         "recv".into(),
         obj("accounting:Account", json!({ "number": "1400" }), json!({})),
     );
-    f.objects.insert(
+    f.objects.get_mut().insert(
         "rev".into(),
         obj("accounting:Account", json!({ "number": "8000" }), json!({})),
     );
     f.objects
+        .get_mut()
         .insert("fy".into(), obj(YEAR, json!({ "year": 2026 }), json!({})));
-    f.objects.insert(
+    f.objects.get_mut().insert(
         "adult".into(),
         obj(
             FEE_CLASS,
@@ -91,7 +161,7 @@ fn club(status: &str) -> Fake {
             json!({ "revenueAccount": ["rev"] }),
         ),
     );
-    f.objects.insert(
+    f.objects.get_mut().insert(
         "honorary".into(),
         obj(
             FEE_CLASS,
@@ -99,7 +169,7 @@ fn club(status: &str) -> Fake {
             json!({ "revenueAccount": ["rev"] }),
         ),
     );
-    f.objects.insert(
+    f.objects.get_mut().insert(
         "youth".into(),
         obj(
             FEE_CLASS,
@@ -112,11 +182,11 @@ fn club(status: &str) -> Fake {
         ("m2", "p2", "M-002", "adult"),
         ("m3", "p3", "M-003", "honorary"),
     ] {
-        f.objects.insert(
+        f.objects.get_mut().insert(
             member.into(),
             obj(MEMBER, json!({ "memberNumber": number }), json!({})),
         );
-        f.objects.insert(
+        f.objects.get_mut().insert(
             m.into(),
             obj(
                 MEMBERSHIP,
@@ -125,7 +195,7 @@ fn club(status: &str) -> Fake {
             ),
         );
     }
-    f.objects.insert(
+    f.objects.get_mut().insert(
         "desk1".into(),
         obj(
             DESK,
@@ -227,7 +297,7 @@ fn run_selects_memberships_active_in_the_year() {
 #[test]
 fn run_stops_before_writing_when_a_fee_class_has_no_revenue_account() {
     let mut f = club("planned");
-    f.objects.insert(
+    f.objects.get_mut().insert(
         "m4".into(),
         obj(
             MEMBERSHIP,
@@ -286,7 +356,7 @@ fn due_runs() -> Fake {
 }
 
 fn with_task(f: &mut Fake, id: &str) {
-    f.objects.get_mut(id).unwrap()["parts"]
+    f.objects.get_mut().get_mut(id).unwrap()["parts"]
         .as_array_mut()
         .unwrap()
         .push(json!({ "type": TASK, "attributes": { "subject": "x", "status": "open", "role": ROLE } }));
@@ -297,9 +367,10 @@ fn remind_attaches_a_task_with_the_treasurers_role_to_the_run() {
     let f = due_runs();
     let out = remind(&f).unwrap();
     assert_eq!(out["reminded"], json!(["run"]));
-    assert_eq!(out["cancelled"], json!([]));
+    assert_eq!(out["legacyDeferred"], true);
     let orders = f.orders.borrow();
     assert_eq!(orders.len(), 1);
+    assert_eq!(orders[0]["expectVersions"], json!({ "run": 3 }));
     let ops = ops_of(&orders[0]);
     assert_eq!(
         ops,
@@ -314,16 +385,52 @@ fn remind_attaches_a_task_with_the_treasurers_role_to_the_run() {
     let q = f.queries.borrow();
     assert!(q.iter().any(|(t, w)| t == RUN
         && w == "status = 'planned' and reminderDate <= today() and _frozen = false"));
-    assert!(q.iter().any(|(t, w)| t == TASK && w == LEGACY_FILTER));
+    // old tasks wait for a day without anything to attach
+    assert!(!q.iter().any(|(t, _)| t == TASK));
+    assert!(carries(&f.get("run").unwrap(), TASK));
 }
 
 #[test]
 fn remind_attaches_once_not_twice() {
-    let mut f = due_runs();
-    with_task(&mut f, "run");
-    let out = remind(&f).unwrap();
-    assert_eq!(out["reminded"], json!([]));
-    assert!(f.orders.borrow().is_empty());
+    let f = due_runs();
+    assert_eq!(remind(&f).unwrap()["reminded"], json!(["run"]));
+    assert_eq!(remind(&f).unwrap()["reminded"], json!([]));
+    assert_eq!(f.orders.borrow().len(), 1, "no second attach");
+    // and the kernel would refuse one
+    let e = f
+        .order(&json!([{ "op": "attach", "id": "run", "type": TASK, "values": {} }]))
+        .unwrap_err();
+    assert_eq!(error_id(&e), "type.already_attached");
+}
+
+/// Changes the run's version after it was read, as a concurrent order would.
+struct Racing(Fake);
+
+impl Host for Racing {
+    fn get(&self, id: &str) -> Result<Value, String> {
+        let v = self.0.get(id)?;
+        if let Some(o) = self.0.objects.borrow_mut().get_mut(id) {
+            o["_version"] = json!(99);
+        }
+        Ok(v)
+    }
+    fn query(&self, t: &str, filter: &Value) -> Result<Value, String> {
+        self.0.query(t, filter)
+    }
+    fn may(&self, id: &str, art: &str) -> Result<bool, String> {
+        self.0.may(id, art)
+    }
+    fn order(&self, ops: &Value) -> Result<Value, String> {
+        self.0.order(ops)
+    }
+}
+
+#[test]
+fn remind_attaches_nothing_to_a_run_changed_meanwhile() {
+    let f = Racing(due_runs());
+    let e = remind(&f).unwrap_err();
+    assert_eq!(error_id(&e), "version.changed");
+    assert!(!carries(&f.0.get("run").unwrap(), TASK));
 }
 
 #[test]
@@ -346,15 +453,15 @@ fn remind_leaves_a_booked_run_alone_even_if_the_query_returns_it() {
 fn remind_budget_counts_new_tasks_not_runs_that_carry_one() {
     // more runs that already carry their task than the budget, then one without
     let mut f = club("planned");
-    let template = f.objects["run"].clone();
+    let template = f.objects.borrow()["run"].clone();
     let mut ids = vec![];
     for i in 0..=REMIND_BUDGET {
         let id = format!("done{i}");
-        f.objects.insert(id.clone(), template.clone());
+        f.objects.get_mut().insert(id.clone(), template.clone());
         with_task(&mut f, &id);
         ids.push(id);
     }
-    f.objects.insert("late".into(), template);
+    f.objects.get_mut().insert("late".into(), template);
     ids.push("late".into());
     f.results.insert(RUN.into(), ids);
     assert_eq!(remind(&f).unwrap()["reminded"], json!(["late"]));
@@ -363,10 +470,10 @@ fn remind_budget_counts_new_tasks_not_runs_that_carry_one() {
 #[test]
 fn remind_stops_at_the_budget() {
     let mut f = club("planned");
-    let template = f.objects["run"].clone();
+    let template = f.objects.borrow()["run"].clone();
     let ids: Vec<String> = (0..REMIND_BUDGET + 5).map(|i| format!("r{i}")).collect();
     for id in &ids {
-        f.objects.insert(id.clone(), template.clone());
+        f.objects.get_mut().insert(id.clone(), template.clone());
     }
     f.results.insert(RUN.into(), ids);
     assert_eq!(
@@ -376,28 +483,57 @@ fn remind_stops_at_the_budget() {
 }
 
 #[test]
-fn remind_cancels_open_reminder_tasks_of_earlier_versions() {
+fn remind_cancels_old_reminder_tasks_on_a_day_without_attaches() {
     let mut f = due_runs();
     with_task(&mut f, "run");
     let old: Vec<String> = (0..LEGACY_BUDGET + 5).map(|i| format!("old{i}")).collect();
     f.results.insert(TASK.into(), old.clone());
+    f.denied = vec!["old1".into()];
     let out = remind(&f).unwrap();
     assert_eq!(out["reminded"], json!([]));
-    assert_eq!(out["cancelled"], json!(old[..LEGACY_BUDGET]));
-    let ops = ops_of(&f.orders.borrow()[0]);
-    assert_eq!(ops.len(), LEGACY_BUDGET);
+    let cancelled: Vec<&String> = old[..LEGACY_BUDGET]
+        .iter()
+        .filter(|t| *t != "old1")
+        .collect();
+    assert_eq!(out["cancelled"], json!(cancelled));
+    assert_eq!(out["skipped"], json!(["old1"]));
+    assert!(
+        f.queries
+            .borrow()
+            .iter()
+            .any(|(t, w)| t == TASK && w == LEGACY_FILTER)
+    );
+    let orders = f.orders.borrow();
+    assert_eq!(orders.len(), 1);
+    let ops = ops_of(&orders[0]);
+    assert_eq!(ops.len(), LEGACY_BUDGET - 1);
     assert_eq!(
         ops[0],
         json!({ "op": "update", "id": "old0", "types": { TASK: { "status": "cancelled" } } })
     );
 }
 
+#[test]
+fn remind_leaves_old_tasks_for_later_when_it_attaches() {
+    let mut f = due_runs();
+    f.results.insert(TASK.into(), vec!["old0".into()]);
+    let out = remind(&f).unwrap();
+    assert_eq!(out["reminded"], json!(["run"]));
+    assert_eq!(out["cancelled"], json!([]));
+    let orders = f.orders.borrow();
+    assert_eq!(orders.len(), 1);
+    assert!(ops_of(&orders[0]).iter().all(|o| o["op"] == "attach"));
+}
+
 // --- run and the task
 
 #[test]
-fn run_detaches_the_task_in_the_booking_order() {
+fn run_ends_the_tasks_links_and_detaches_it_in_the_booking_order() {
     let mut f = club("planned");
     with_task(&mut f, "run");
+    // links the module never makes
+    f.objects.get_mut().get_mut("run").unwrap()["references"]["assignees"] = json!(["someone"]);
+    f.objects.get_mut().get_mut("run").unwrap()["references"]["occurrences"] = json!(["t2"]);
     run(&f, &json!({ "id": "run" })).unwrap();
     let orders = f.orders.borrow();
     assert_eq!(orders.len(), 1, "booking and detaching in one order");
@@ -410,14 +546,60 @@ fn run_detaches_the_task_in_the_booking_order() {
         ops[detach],
         json!({ "op": "detach", "id": "run", "type": TASK })
     );
-    // every end the task may hold is ended before, in the same order
     let ends: Vec<&str> = ops[..detach]
         .iter()
         .filter(|o| o["op"] == "unlink" && o["id"] == "run")
         .map(|o| o["end"].as_str().unwrap())
         .collect();
-    assert_eq!(ends, ["assignees", "escalateTo", "editor", "concerns"]);
+    assert_eq!(
+        ends,
+        [
+            "assignees",
+            "escalateTo",
+            "editor",
+            "concerns",
+            "series",
+            "occurrences",
+            "current",
+            "currentOf"
+        ]
+    );
     assert_eq!(ops.last().unwrap()["types"][RUN]["status"], "booked");
+    let after = f.get("run").unwrap();
+    assert!(!carries(&after, TASK));
+    assert_eq!(part(&after, RUN).unwrap()["status"], "booked");
+}
+
+#[test]
+fn run_detaches_a_deadline_before_the_task() {
+    let mut f = club("planned");
+    with_task(&mut f, "run");
+    f.objects.get_mut().get_mut("run").unwrap()["parts"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({ "type": DEADLINE, "attributes": { "direction": "against_us" } }));
+    run(&f, &json!({ "id": "run" })).unwrap();
+    let ops = ops_of(&f.orders.borrow()[0]);
+    let detached: Vec<&str> = ops
+        .iter()
+        .filter(|o| o["op"] == "detach")
+        .map(|o| o["type"].as_str().unwrap())
+        .collect();
+    assert_eq!(detached, [DEADLINE, TASK]);
+    let after = f.get("run").unwrap();
+    assert!(!carries(&after, TASK) && !carries(&after, DEADLINE));
+}
+
+#[test]
+fn the_fake_refuses_a_detach_like_the_kernel() {
+    let mut f = club("planned");
+    with_task(&mut f, "run");
+    f.objects.get_mut().get_mut("run").unwrap()["references"]["escalateTo"] = json!(["boss"]);
+    let e = f
+        .order(&json!([{ "op": "detach", "id": "run", "type": TASK }]))
+        .unwrap_err();
+    assert!(e.contains("reference.type_lost"), "{e}");
+    assert!(carries(&f.get("run").unwrap(), TASK), "nothing applied");
 }
 
 #[test]
@@ -435,7 +617,7 @@ fn run_without_a_task_detaches_nothing() {
 fn run_sets_due_date_period_and_debtor_for_billing() {
     let mut f = club("planned");
     // p1 carries billing data, p2 does not
-    f.objects.get_mut("p1").unwrap()["parts"]
+    f.objects.get_mut().get_mut("p1").unwrap()["parts"]
         .as_array_mut()
         .unwrap()
         .push(json!({ "type": DEBTOR, "attributes": { "country": "DE" } }));
@@ -464,7 +646,7 @@ fn run_sets_due_date_period_and_debtor_for_billing() {
 #[test]
 fn the_booking_text_is_the_runs_if_given() {
     let mut f = club("planned");
-    f.objects.get_mut("run").unwrap()["parts"][0]["attributes"]["bookingText"] =
+    f.objects.get_mut().get_mut("run").unwrap()["parts"][0]["attributes"]["bookingText"] =
         json!("Mitgliedsbeitrag");
     run(&f, &json!({ "id": "run" })).unwrap();
     let ops = ops_of(&f.orders.borrow()[0]);
@@ -505,7 +687,7 @@ fn run_without_a_desk_refuses_before_writing() {
 #[test]
 fn run_with_several_desks_names_them_unless_one_is_given() {
     let mut f = club("planned");
-    f.objects.insert(
+    f.objects.get_mut().insert(
         "desk2".into(),
         obj(
             DESK,
@@ -540,7 +722,7 @@ fn run_refuses_a_desk_that_is_none_or_has_no_room() {
     assert_eq!(error_id(&e), "agathe.not_a_desk");
     let e = run(&f, &json!({ "id": "run", "desk": "nowhere" })).unwrap_err();
     assert_eq!(error_id(&e), "agathe.not_a_desk");
-    f.objects.get_mut("desk1").unwrap()["references"]["room"] = json!([]);
+    f.objects.get_mut().get_mut("desk1").unwrap()["references"]["room"] = json!([]);
     let e = run(&f, &json!({ "id": "run" })).unwrap_err();
     assert_eq!(error_id(&e), "agathe.desk_without_room");
     assert!(f.orders.borrow().is_empty());

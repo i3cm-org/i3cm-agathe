@@ -13,8 +13,8 @@ kept them in step. A booked run kept its open task, and the task went to one per
 does the treasurer's work at the time.
 
 Since 0.7.0-alpha.1, `tasks` lets a module attach `tasks:Task` to the object of its own process,
-with a responsible role, the name of one of the module's profiles. Since 0.7.0-alpha.7 the module's
-own account may write that role, and only it.
+with a responsible role, the name of one of the module's profiles. Since 0.7.0-alpha.7 only the
+module's own account writes that role (`tasks.role_reserved` for anyone else).
 
 ## Decision
 
@@ -22,14 +22,17 @@ own account may write that role, and only it.
    date has come and that carries none yet: `subject` "Fee run <year> is due for booking", `status`
    `open`, `role` `agathe:treasurer`, `dueDate` the posting date. No assignees, no `concerns`, no
    `recurrence`, no parent.
-2. Booking the run (`run`) ends the task's links and detaches it in the same order as the booking.
+2. Booking the run (`run`) ends the task's links, detaches a deadline put on it, and detaches the
+   task in the same order as the booking, also when others linked or added what the module never
+   makes.
    The task ends only by detaching; the module never sets it `done`. A run that carries a task gets
    no second one, whatever its status.
 3. Only the module's own account writes the role. `agathe:treasurer` reads, writes and deletes
    (detaches) `tasks:Task` in the room `agathe`; `agathe:system` reads, creates and writes it there
    and no longer includes `tasks:worker`.
 4. The separate reminder tasks of earlier versions that are still open are cancelled by `remind`,
-   bounded per run, not by an upgrade hook.
+   bounded per run, only in runs that attach nothing and only those it may write, not by an upgrade
+   hook. The attach order expects the versions of the runs it read.
 5. `agathe:FeeRun` is to declare `@displays(tasks:Task)` with the action `run` once the kernel knows
    display kinds; kernel 0.12.8 does not.
 
@@ -52,10 +55,11 @@ own account may write that role, and only it.
 
 - The module needs `tasks` 0.7.0-alpha.7 or later. Kernel 0.12.8 does not check versions of
   required modules, so the requirement is documented.
-- A holder of `agathe:treasurer` may detach the task without booking, or mark it done; the run then
-  stays planned without a reminder. Deleting a fee run that is not to be booked removes its task
-  with it.
+- A holder of `agathe:treasurer` may detach the task without booking; the run then stays planned
+  without a reminder. With `tasks` 0.7.0-alpha.7 the task can also be marked done or cancelled;
+  from 0.7.0-alpha.8 on `tasks` refuses that for a task with a role. Deleting a fee run that is not
+  to be booked removes its task with it.
 - If someone links an account the treasurer cannot read as an assignee of the task, `run` still ends
   that link: unlinking a lookup end needs no right on its other end.
 - The cancelling of old reminder tasks stays in `remind` until no tenant can hold one; it costs one
-  query a day.
+  query a day. Then `agathe:system` loses `write` on `tasks:Task`.

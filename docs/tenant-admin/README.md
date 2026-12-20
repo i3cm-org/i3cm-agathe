@@ -20,8 +20,9 @@ kernel 0.12.8 or later (an older kernel refuses to install it) and `tasks` 0.7.0
   its drafts at the treasurer's accounting desk: the head of accounting creates a desk for the
   treasurer, and accounting gives the treasurer the desk's profile there. Without a desk the
   run refuses with `agathe.no_desk`. The treasurer is also the responsible role of a due fee run:
-  the profile reads, writes and deletes `tasks:Task` in the room `agathe`, so its holders see the
-  task of a fee run in the views of `tasks` ("Open", "By role") and booking the run detaches it.
+  the profile reads, writes and deletes `tasks:Task` and `tasks:Deadline` in the room `agathe`, so
+  its holders see the task of a fee run in the views of `tasks` ("Open", "By role") and booking the
+  run detaches it.
 - `agathe:system` is only for the module's own account. It reads fee runs and reads, creates and
   writes `tasks:Task` in the room `agathe`: it attaches the task to due fee runs and cancels the
   reminder tasks of versions before 0.5.0.
@@ -40,6 +41,14 @@ The kernel does not carry over assignments of profiles that had a condition, dir
 `includes`. `agathe:treasurer` includes `accounting:clerk`, so its assignments are not carried over:
 after the switch, assign `agathe:treasurer` again, and have the head of accounting create a desk for
 the treasurer. For `members` and `accounting`, see their tenant administration guides.
+
+### Moving to 0.5.0
+
+Nothing to assign anew. The reminder is now a task on the fee run for the role `agathe:treasurer`,
+not a separate task assigned to whoever created the run. Separate reminder tasks of earlier
+versions that are still open are cancelled at the next daily runs of the reminder (at most 100 per
+run); the fee runs they concerned get the new task instead. `tasks` 0.7.0-alpha.7 or later must be
+installed first.
 
 ## Page
 
@@ -62,7 +71,8 @@ accounts". The frame shows `setup` under **Administration** in the tree, to hold
 4. Create a fee run for the year with posting date, reminder date and receivables account. From the
    reminder date on, at the next daily run of the reminder, the fee run carries a task for the role
    `agathe:treasurer`, due on the posting date. It names nobody: every holder of the profile sees it
-   in the views "Open" and "By role" of `tasks`.
+   in the views "Open" and "By role" of `tasks`. Holders of `tasks:reader` or `tasks:worker` see it
+   too.
 5. Book the run with the button "Book fee run"; the drafts appear at the treasurer's desk, and the
    task ends. Check the drafts in accounting and finalize them. A treasurer with several desks
    passes `desk` to `run`.

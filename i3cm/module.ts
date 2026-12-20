@@ -13,15 +13,16 @@ export const profiles: ProfileDef[] = [
    * The treasurer plans fee runs and assigns revenue accounts to fee classes. Like every clerk, the
    * treasurer books at an accounting desk, which the head of accounting creates. It is the
    * responsible role of a due fee run: it reads and works on the task attached to the run, and
-   * booking the run detaches the task (`delete` on `tasks:Task`).
+   * booking the run detaches the task (`delete`), with a deadline someone put on it.
    */
   { name: "treasurer", assign: "person", includes: ["members:reader", "accounting:clerk"], rights: [
     { sign: "+", art: ["read", "write", "create", "delete"], types: ["agathe:FeeRun"], room: "agathe" },
-    { sign: "+", art: ["read", "write", "delete"], types: ["tasks:Task"], room: "agathe" },
+    { sign: "+", art: ["read", "write", "delete"], types: ["tasks:Task", "tasks:Deadline"], room: "agathe" },
     { sign: "+", art: ["read", "write"], types: ["agathe:FeeClassPosting"], room: "members" } ] },
   /**
    * Only for the module's account: attaches the task to due fee runs and cancels the reminder tasks
-   * of versions before 0.5.0, all in the room `agathe`.
+   * of versions before 0.5.0, all in the room `agathe`. `write` serves only the cancelling, and goes
+   * with it once no tenant holds such a task.
    */
   { name: "system", assign: "account", rights: [
     { sign: "+", art: ["read"], types: ["agathe:FeeRun"], room: "agathe" },

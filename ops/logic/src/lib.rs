@@ -22,6 +22,7 @@ pub const YEAR: &str = "accounting:FiscalYear";
 pub const DEBTOR: &str = "accounting:Debtor";
 pub const DESK: &str = "accounting:Desk";
 pub const TASK: &str = "tasks:Task";
+pub const DEADLINE: &str = "tasks:Deadline";
 
 /// The responsible role of a due fee run: the profile name of the treasurer.
 pub const ROLE: &str = "agathe:treasurer";
@@ -43,14 +44,20 @@ pub const LEGACY_BUDGET: usize = 100;
 pub const LEGACY_FILTER: &str =
     "origin = 'agathe:remind' and status != 'done' and status != 'cancelled' and _frozen = false";
 
-/// Ends of `tasks:Task` that the task part of a fee run may hold (`reference`, `end`). The kernel
-/// refuses to detach a type whose references are still linked, so `run` ends them first; a task
-/// with a role has no parent, subtasks or series.
-const TASK_ENDS: [(&str, &str); 4] = [
+/// Ends of `tasks:Task` at which the task part of a fee run may be linked (`reference`, `end`):
+/// those it holds and those of other tasks that point to it. The kernel refuses to detach a type
+/// while a reference that needs it is still linked, so `run` ends them first, also links the
+/// module never makes. `parent` and `subtasks` are left out: `tasks` (0.7.0-alpha.5 and later)
+/// refuses them for a task with a role.
+pub const TASK_ENDS: [(&str, &str); 8] = [
     ("tasks:Task.assignees", "assignees"),
     ("tasks:Task.escalateTo", "escalateTo"),
     ("tasks:Task.editor", "editor"),
     ("tasks:Task.concerns", "concerns"),
+    ("tasks:Task.series", "series"),
+    ("tasks:Task.series", "occurrences"),
+    ("tasks:Task.current", "current"),
+    ("tasks:Task.current", "currentOf"),
 ];
 
 /// What the operations need from the kernel. Every call is checked against the rights of the
@@ -61,10 +68,11 @@ pub trait Host {
     fn get(&self, id: &str) -> Result<Value, String>;
     /// `{"where", "after"?, "limit"?}` on a type; answers `{"items": [...], "next": id | null}`.
     fn query(&self, t: &str, filter: &Value) -> Result<Value, String>;
-    /// IDs at a reference end, from `offset`, at most `limit`.
-    fn ends(&self, id: &str, end: &str, offset: u32, limit: u32) -> Result<Vec<String>, String>;
+    /// May the identity do `art` (for example `write@tasks:Task`) on the object now?
+    fn may(&self, id: &str, art: &str) -> Result<bool, String>;
     /// Apply operations in the open order (`[ops]` or `{"ops", "expectVersions"}`); returns
-    /// `{local name: id}`.
+    /// `{local name: id}`. A call that fails aborts the whole order, also what earlier calls
+    /// wrote: the kernel has no savepoints.
     fn order(&self, ops: &Value) -> Result<Value, String>;
 }
 
@@ -369,9 +377,14 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
         booked += 1;
     }
     // the task ends with the booking: its links first, then the part
+    // (the kernel lists only the parts the caller reads: the treasurer reads both types)
     if carries(&view, TASK) {
         for (reference, end) in TASK_ENDS {
             ops.push(json!({ "op": "unlink", "reference": reference, "id": id, "end": end }));
+        }
+        // a deadline is a facet that requires the task
+        if carries(&view, DEADLINE) {
+            ops.push(json!({ "op": "detach", "id": id, "type": DEADLINE }));
         }
         ops.push(json!({ "op": "detach", "id": id, "type": TASK }));
     }
@@ -393,9 +406,15 @@ pub fn subject(year: &Value) -> String {
 /// Schedule `remind` (daily, as the module's account `agathe:system`): attaches `tasks:Task` to
 /// each planned fee run whose reminder date has come and that carries no task yet, with the role
 /// `agathe:treasurer`, the message in `subject` and the posting date as `dueDate`; no assignees.
-/// It also cancels the open separate reminder tasks of versions before 0.5.0.
+/// The order expects the versions of the runs it read, so a run changed meanwhile makes the day's
+/// order fail and the next day tries again.
+///
+/// Only on a day with nothing to attach does it cancel the open separate reminder tasks of
+/// versions before 0.5.0, those it may write, in an order of their own: as a failed call aborts
+/// the whole order, an old task that cannot be cancelled never holds up a new reminder.
 pub fn remind(host: &dyn Host) -> Result<Value, String> {
     let mut ops = vec![];
+    let mut versions = Map::new();
     let mut reminded = vec![];
     for id in query_ids(
         host,
@@ -417,18 +436,30 @@ pub fn remind(host: &dyn Host) -> Result<Value, String> {
             values["dueDate"] = json!(date);
         }
         ops.push(json!({ "op": "attach", "id": id, "type": TASK, "values": values }));
+        versions.insert(id.clone(), view["_version"].clone());
         reminded.push(json!(id));
     }
-    let legacy = query_ids(host, TASK, LEGACY_FILTER, LEGACY_BUDGET)?;
-    for task in &legacy {
-        ops.push(
-            json!({ "op": "update", "id": task, "types": { TASK: { "status": "cancelled" } } }),
-        );
-    }
     if !ops.is_empty() {
+        host.order(&json!({ "ops": ops, "expectVersions": versions }))?;
+        return Ok(json!({ "reminded": reminded, "cancelled": [], "legacyDeferred": true }));
+    }
+    let mut cancelled = vec![];
+    let mut skipped = vec![];
+    for task in query_ids(host, TASK, LEGACY_FILTER, LEGACY_BUDGET)? {
+        if host.may(&task, "write@tasks:Task")? {
+            cancelled.push(task);
+        } else {
+            skipped.push(task);
+        }
+    }
+    if !cancelled.is_empty() {
+        let ops: Vec<Value> = cancelled
+            .iter()
+            .map(|t| json!({ "op": "update", "id": t, "types": { TASK: { "status": "cancelled" } } }))
+            .collect();
         host.order(&Value::Array(ops))?;
     }
-    Ok(json!({ "reminded": reminded, "cancelled": legacy }))
+    Ok(json!({ "reminded": reminded, "cancelled": cancelled, "skipped": skipped }))
 }
 
 #[cfg(test)]
