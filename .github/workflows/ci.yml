@@ -19,5 +19,6 @@ jobs:
       kind: module
       public: false
       rust-toolchain: stable
+      lint-command: sh .github/check-wit.sh   # ops/wit is the WIT of kernel-ref, which is v<minKernel>
       typecat: false                     # needs the packages of members, accounting and tasks
       kernel-ref: v0.12.6

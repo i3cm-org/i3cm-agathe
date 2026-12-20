@@ -58,10 +58,10 @@ run beforehand with a task. The module is meant to be signed with a key of its o
 anyone can build and sign their own module.
 
 It requires `base`, `members` (0.3.0 or later), `accounting` (0.5.0 or later) and `tasks`, and
-changes none of them. `members` 0.3.1 and `accounting` 0.5.1 are recommended; they need kernel
-0.12.8. With them the registrar may rebuild the groups, a tax advisor's access to the chart of
-accounts ends with the last mandate, and several departments, fiscal years or desks can be created
-in one order. The module itself needs kernel 0.12.6 or later (`minKernel`), which has assignments
+changes none of them. `members` 0.3.1 or later and `accounting` 0.5.1 or later are recommended;
+they need kernel 0.12.8. With them the registrar may rebuild the groups, a tax advisor's
+access to the chart of accounts ends with the last mandate, and several departments, fiscal years
+or desks can be created in one order. The module itself needs kernel 0.12.6 or later (`minKernel`), which has assignments
 as objects (`base:Assignment`), placement rules, `assign` on profiles, rights without a room,
 pages, default views and icons. This repository holds the
 declarative part (types, views, texts) and the code (`ops/`, a WebAssembly component).
@@ -95,6 +95,13 @@ icon weight orders an object's icons, highest first: 50 for `agathe:FeeRun`, 10 
 `agathe:FeeClassPosting`, which stands behind the icon of the fee class. The module's first colour
 on the scheme's circle is 19 (`color.start`). Marking the states of fee runs and fee classes without
 a revenue account waits for classes for states: the kernel's colour scheme names none yet.
+
+## Changes in 0.4.1
+
+The module's code is built against the interface of kernel 0.12.6 (`i3cm:module@0.11.0`), the
+kernel it needs (`minKernel`). 0.4.0 was built against an older interface (`i3cm:module@0.6.6`),
+which the kernel still runs. Nothing else changes: no data, no types, no rights. The CI checks that
+`ops/wit/module.wit` is the interface file of the kernel named by `minKernel`.
 
 ## Upgrading from 0.3
 

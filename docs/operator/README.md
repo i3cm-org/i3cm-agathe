@@ -5,9 +5,10 @@
 - An i3cm instance with kernel 0.12.6 or later (`minKernel` in `i3cm/module.ts`; an older kernel
   refuses to install the package, `module.kernel_too_old`) and the modules `members` (0.3.0 or
   later), `accounting` (0.5.0 or later) and `tasks` installed; `base` is always there.
-  `members` 0.3.1 and `accounting` 0.5.1, which need kernel 0.12.8, are recommended: with them
-  the registrar may rebuild the groups, a tax advisor's access to the chart of accounts ends with
-  the last mandate, and several departments, fiscal years or desks can be created in one order.
+  `members` 0.3.1 or later and `accounting` 0.5.1 or later, which need kernel 0.12.8, are
+  recommended: with them the registrar may rebuild the groups, a tax advisor's access to the chart
+  of accounts ends with the last mandate, and several departments, fiscal years or desks can be
+  created in one order.
 - No settings, no secrets and no services of its own. The module's code runs inside the kernel as a
   WebAssembly component; its schedule runs daily in the kernel.
 
@@ -18,7 +19,7 @@ The code is a Cargo workspace in `ops/` with two crates:
 | Crate | Content |
 |---|---|
 | `agathe-logic` | the operation and the schedule in plain Rust, written against a small `Host` trait and tested without the kernel |
-| `agathe-ops` | the component for the kernel's WIT world `i3cm:module` (`ops/wit/module.wit`); it dispatches by operation name to the logic crate |
+| `agathe-ops` | the component for the kernel's WIT world `i3cm:module@0.11.0` (`ops/wit/module.wit`); it dispatches by operation name to the logic crate |
 
 ```sh
 cd ops
@@ -32,7 +33,13 @@ against the kernel needs the packages of the required modules and is switched on
 published.
 
 `ops/wit/module.wit` is a copy of the kernel's interface file at the kernel version named in its
-first line; it is not edited here.
+first line (`i3cm:module@0.11.0`, kernel 0.12.6); it is not edited here. The module calls only
+`get`, `query`, `ends` and `order`, whose meaning did not change since the interface it was built
+against before (`i3cm:module@0.6.6`). The CI's lint step (`.github/check-wit.sh`) fails unless the
+workflow's `kernel-ref` is `v<minKernel>`, the kernel checkout is at that tag, the copy's header
+comment names that tag, and the copy from its `package` line on equals `wit/module.wit` of the
+kernel at that tag. When `minKernel` rises, update the copy, its header comment and `kernel-ref`
+together.
 
 ## Package
 
