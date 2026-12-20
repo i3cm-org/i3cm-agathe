@@ -58,7 +58,8 @@ run beforehand with a task. The module is meant to be signed with a key of its o
 anyone can build and sign their own module.
 
 It requires `base`, `members` (0.3.0 or later), `accounting` (0.5.0 or later) and `tasks`, and
-changes none of them. It needs kernel 0.12.6 or later (`minKernel`), which has assignments as
+changes none of them; `members` 0.3.1 and `accounting` 0.5.1 (kernel 0.12.8) are recommended, as
+they fix their hooks and assignments. It needs kernel 0.12.6 or later (`minKernel`), which has assignments as
 objects (`base:Assignment`), placement rules, `assign` on profiles, rights without a room, pages,
 default views and icons. This repository holds the
 declarative part (types, views, texts) and the code (`ops/`, a WebAssembly component).

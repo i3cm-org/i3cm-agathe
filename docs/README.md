@@ -8,7 +8,8 @@ others without changing them.
 
 This documentation describes version 0.4.0 (last release v0.3.0). It requires `members` 0.3.0 and
 `accounting` 0.5.0, and kernel 0.12.6 or later (`minKernel`); an older kernel refuses to install the
-package. What is not built yet is marked **Planned**.
+package. `members` 0.3.1 and `accounting` 0.5.1, which need kernel 0.12.8, are recommended. What is
+not built yet is marked **Planned**.
 
 | You want to | Read |
 |---|---|

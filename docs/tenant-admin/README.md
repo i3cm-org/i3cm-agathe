@@ -27,7 +27,10 @@ kernel 0.12.6 or later; an older kernel refuses to install it.
 The module has one account of its own, `system`, with the profile `agathe:system`. It
 runs the reminder schedule.
 
-Suggested group: "Treasurer" with `agathe:treasurer`.
+Suggested group: "Treasurer" with `agathe:treasurer`, assigned without a room (at the root,
+`profileRooms`): each right then acts at the room the profile names. At a room, every right would
+act only there, and the rights of `accounting:clerk` on debtors in the root room would reach
+nothing.
 
 ### Moving a tenant to kernel 0.12
 
