@@ -56,6 +56,7 @@ impl Guest for Agathe {
         let host = Kernel::Call(conn);
         let out = match op.as_str() {
             "run" => agathe_logic::run(&host, &params),
+            "cancel" => agathe_logic::cancel(&host, &params),
             "remind" => agathe_logic::remind(&host),
             other => Err(agathe_logic::error(
                 "agathe.unknown_operation",

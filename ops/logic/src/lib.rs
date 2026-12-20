@@ -5,8 +5,8 @@
 //! A fee run books the annual fee of every membership active in its year as a draft journal entry
 //! (debit receivables, credit the revenue account of the fee class), all in one order, in the room
 //! of the caller's accounting desk. The schedule `remind` attaches the part type `tasks:Task` to
-//! each planned fee run whose reminder date has come, with the treasurer's role; booking the run
-//! detaches it again.
+//! each planned fee run whose reminder date has come, with the treasurer's role; booking the run,
+//! or cancelling it (`cancel`), detaches it again.
 
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
@@ -385,7 +385,7 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
     }
     ops.push(json!({ "op": "update", "id": id, "types": { RUN: { "status": "booked" } } }));
     let created = host.order(&json!({ "ops": ops, "expectVersions": { id: view["_version"] } }))?;
-    end_task(host, id)?;
+    end_task(host, id, None)?;
     let entries: Vec<Value> = (0..memberships.len())
         .filter_map(|i| created.get(format!("e{i}")).cloned())
         .collect();
@@ -394,15 +394,62 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
     )
 }
 
-/// Ends the task of a booked fee run, as the module's account and in the same open order as the
-/// booking: from `tasks` 0.7.0-alpha.12 on only the carrier of a module whose type the object
-/// carries detaches `tasks:Task` there. A failed call aborts the whole order, the booking
-/// included. The account reads the run itself, so what the caller reads does not matter.
-fn end_task(host: &dyn Host, id: &str) -> Result<(), String> {
+/// Operation `cancel` (`{"id"}` of a planned fee run): deletes the run in the caller's identity,
+/// which needs `delete` on `agathe:FeeRun`. A task attached by `remind` is ended first, by the
+/// module's account in the same order (see `end_task`): a plain delete would need `delete` on every
+/// type the run carries. A booked run is not cancelled.
+pub fn cancel(host: &dyn Host, params: &Value) -> Result<Value, String> {
+    let Some(id) = param(params, "id") else {
+        return Err(error(
+            "agathe.missing_id",
+            400,
+            "the operation needs the fee run's id",
+            "Pass {\"id\": \"<fee run>\"}.",
+            json!({}),
+        ));
+    };
+    let view = host.get(id)?;
+    let Some(r) = part(&view, RUN) else {
+        return Err(error(
+            "agathe.not_a_fee_run",
+            404,
+            "the object is not a fee run",
+            "Pass the ID of an agathe:FeeRun.",
+            json!({ "id": id }),
+        ));
+    };
+    if r.get("status").and_then(Value::as_str) != Some("planned") {
+        return Err(error(
+            "agathe.already_booked",
+            409,
+            "the fee run is already booked and is not cancelled",
+            "Reverse its journal entries in accounting instead.",
+            json!({ "id": id }),
+        ));
+    }
+    // the version read guards the first write: the end of the task if there is one, else the delete
+    let ended = end_task(host, id, Some(&view["_version"]))?;
+    let delete = json!([{ "op": "delete", "id": id }]);
+    host.order(&if ended {
+        delete
+    } else {
+        json!({ "ops": delete, "expectVersions": { id: view["_version"] } })
+    })?;
+    Ok(json!({ "id": id, "cancelled": true, "taskEnded": ended }))
+}
+
+/// Ends the task of a fee run that is booked or cancelled, as the module's account and in the same
+/// open order as the caller's writes: a failed call aborts the whole order, also what the caller
+/// wrote. It always goes through the module's account, and that account reads the run itself: the
+/// caller may not see a task (or a deadline on it) that is there, and `tasks` plans to reserve
+/// detaching it (0.7.0-alpha.12, not released yet) to that module's account and to whoever may
+/// write the whole object. The module's account passes either way. `expect` is the run's version
+/// for the account's order. Answers whether there was a task.
+fn end_task(host: &dyn Host, id: &str, expect: Option<&Value>) -> Result<bool, String> {
     let carrier = host.carrier()?;
     let view = carrier.get(id)?;
     if !carries(&view, TASK) {
-        return Ok(());
+        return Ok(false);
     }
     // the links first, then the part
     let mut ops: Vec<Value> = TASK_ENDS
@@ -416,8 +463,11 @@ fn end_task(host: &dyn Host, id: &str) -> Result<(), String> {
         ops.push(json!({ "op": "detach", "id": id, "type": DEADLINE }));
     }
     ops.push(json!({ "op": "detach", "id": id, "type": TASK }));
-    carrier.order(&Value::Array(ops))?;
-    Ok(())
+    carrier.order(&match expect {
+        Some(v) => json!({ "ops": ops, "expectVersions": { id: v } }),
+        None => Value::Array(ops),
+    })?;
+    Ok(true)
 }
 
 /// The message of the task of a due fee run.

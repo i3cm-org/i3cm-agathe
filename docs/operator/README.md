@@ -36,9 +36,9 @@ each with its SHA-256).
 
 `ops/wit/module.wit` is a copy of the kernel's interface file at the kernel version named in its
 first line (`i3cm:module@0.12.0`, kernel 0.12.8); it is not edited here. The module calls only
-`get`, `query`, `order`, `may` (for `write` only) and, from 0.5.1 on, `impersonate` (only in `run`,
-for the carrier `system`); nothing it uses changed meaning since the interfaces it was built against
-before (`i3cm:module@0.11.0` and `@0.6.6`, which had no `impersonate` yet). The CI's lint step
+`get`, `query`, `order`, `may` (for `write` only) and, from 0.5.1 on, `impersonate` (only in `run`
+and `cancel`, for the carrier `system`); nothing it uses changed meaning since the interfaces it was
+built against before (`i3cm:module@0.11.0` and `@0.6.6`). The CI's lint step
 (`.github/check-wit.sh`) fails unless the workflow's `kernel-ref` is `v<minKernel>`, the kernel
 checkout is at that tag, the copy's header comment names that tag, and the copy from its `package`
 line on equals `wit/module.wit` of the kernel at that tag. When `minKernel` rises, update the copy,
@@ -112,9 +112,11 @@ room `agathe`.
 
 **To 0.5.1:** no data change. Only the profiles change: `agathe:system` gets `delete` on
 `tasks:Task` and `read` and `delete` on `tasks:Deadline` in the room `agathe`, `agathe:treasurer`
-loses both, and `run` ends the task as the module's account (`impersonates: ["system"]`). Works with
-`tasks` 0.7.0-alpha.7 and later, including 0.7.0-alpha.12, which reserves detaching the task part of
-a module's object.
+loses `delete` on `tasks:Task` and its right on `tasks:Deadline`, and `run` ends the task as the
+module's account (`impersonates: ["system"]`), as does the new operation `cancel`. Works with
+`tasks` 0.7.0-alpha.7 and later. `tasks` plans to reserve attaching and detaching the task part of a
+module's object (0.7.0-alpha.12, not released yet): to that module's account and to whoever may
+write the whole object. The module's account passes either way.
 
 When a tenant moves to kernel 0.12, the kernel does not carry over assignments of
 `agathe:treasurer`, because it includes `accounting:clerk`; the tenant administrator assigns it

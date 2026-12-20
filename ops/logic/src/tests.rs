@@ -11,6 +11,9 @@ use std::cell::RefCell;
 /// every version of that rule. `Fake` itself is the caller's
 /// handle (a person); `carrier()` and `sys()` give the handle of the module's account `system`,
 /// on the same objects. Each call of `order` is recorded with the identity that made it.
+/// A facet of another module that requires `tasks:Task`; the module does not know it.
+const FOREIGN_FACET: &str = "other:NeedsTask";
+
 #[derive(Default)]
 struct Fake {
     objects: RefCell<HashMap<String, Value>>,
@@ -135,6 +138,14 @@ impl Fake {
                 continue;
             };
             let t = op["type"].as_str().unwrap_or_default();
+            if op["op"] == "delete" {
+                // `tasks` checks the delete of an object with its task as a detach
+                if carries(o, TASK) && who != "system" && carries(o, RUN) {
+                    return Err(kernel_error("tasks.part_reserved", 422));
+                }
+                state.remove(id);
+                continue;
+            }
             match op["op"].as_str().unwrap_or_default() {
                 "attach" | "detach" if t == TASK && who != "system" && carries(o, RUN) => {
                     return Err(kernel_error("tasks.part_reserved", 422));
@@ -159,7 +170,7 @@ impl Fake {
                                 "params": { "violations": [{ "error_id": "reference.type_lost" }] } })
                             .to_string());
                         }
-                        if carries(o, DEADLINE) {
+                        if carries(o, DEADLINE) || carries(o, FOREIGN_FACET) {
                             return Err(json!({ "error_id": "integrity.violated", "status": 409,
                                 "params": { "violations": [{ "error_id": "type.precondition" }] } })
                             .to_string());
@@ -854,4 +865,73 @@ fn run_refuses_a_desk_that_is_none_or_has_no_room() {
     let e = run(&f, &json!({ "id": "run" })).unwrap_err();
     assert_eq!(error_id(&e), "agathe.desk_without_room");
     assert!(f.orders.borrow().is_empty());
+}
+
+#[test]
+fn run_fails_when_the_accounts_order_is_refused() {
+    let mut f = club("planned");
+    with_task(&mut f, "run");
+    f.objects.get_mut().get_mut("run").unwrap()["parts"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({ "type": FOREIGN_FACET, "attributes": {} }));
+    let e = run(&f, &json!({ "id": "run" })).unwrap_err();
+    assert!(e.contains("type.precondition"), "{e}");
+    assert_eq!(*f.by.borrow(), ["caller", "system"]);
+}
+
+#[test]
+fn cancel_ends_the_task_as_the_modules_account_and_deletes_as_the_caller() {
+    let mut f = club("planned");
+    with_task(&mut f, "run");
+    f.objects.get_mut().get_mut("run").unwrap()["parts"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({ "type": DEADLINE, "attributes": {} }));
+    let out = cancel(&f, &json!({ "id": "run" })).unwrap();
+    assert_eq!(out["taskEnded"], true);
+    assert_eq!(*f.by.borrow(), ["system", "caller"]);
+    let orders = f.orders.borrow();
+    assert_eq!(orders[0]["expectVersions"]["run"], 3);
+    assert_eq!(
+        ops_of(&orders[0]).last().unwrap(),
+        &json!({ "op": "detach", "id": "run", "type": TASK })
+    );
+    assert_eq!(orders[1], json!([{ "op": "delete", "id": "run" }]));
+    assert!(f.get("run").is_err());
+}
+
+#[test]
+fn cancel_without_a_task_only_deletes() {
+    let f = club("planned");
+    let out = cancel(&f, &json!({ "id": "run" })).unwrap();
+    assert_eq!(out["taskEnded"], false);
+    assert_eq!(*f.by.borrow(), ["caller"]);
+    let orders = f.orders.borrow();
+    assert_eq!(orders[0]["expectVersions"]["run"], 3);
+    assert_eq!(ops_of(&orders[0]), [json!({ "op": "delete", "id": "run" })]);
+    assert!(f.get("run").is_err());
+}
+
+#[test]
+fn cancel_refuses_a_booked_run() {
+    let mut f = club("booked");
+    with_task(&mut f, "run");
+    let e = cancel(&f, &json!({ "id": "run" })).unwrap_err();
+    assert_eq!(error_id(&e), "agathe.already_booked");
+    assert!(f.orders.borrow().is_empty());
+    assert_eq!(
+        error_id(&cancel(&f, &json!({})).unwrap_err()),
+        "agathe.missing_id"
+    );
+}
+
+#[test]
+fn the_fake_refuses_deleting_a_run_with_its_task_to_a_person() {
+    let mut f = club("planned");
+    with_task(&mut f, "run");
+    let e = f
+        .order(&json!([{ "op": "delete", "id": "run" }]))
+        .unwrap_err();
+    assert_eq!(error_id(&e), "tasks.part_reserved");
 }

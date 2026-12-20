@@ -20,15 +20,16 @@ kernel 0.12.8 or later (an older kernel refuses to install it) and `tasks` 0.7.0
   treasurer, and accounting gives the treasurer the desk's profile there. Without a desk the run
   refuses with `agathe.no_desk`. The treasurer is also the responsible role of a due fee run: the
   profile reads and writes `tasks:Task` in the room `agathe`, so its holders see the task of a fee
-  run in the views of `tasks` ("Open", "By role") and work on it. Booking the run ends the task,
-  through the module's account.
+  run in the views of `tasks` ("Open", "By role") and work on it. Booking or cancelling the run ends
+  the task, through the module's account. A planned fee run that carries its task is deleted with
+  the operation `cancel`; a plain delete of such a run needs `delete` on every type it carries.
 - `agathe:system` is only for the module's own account. In the room `agathe` it reads fee runs,
   reads, creates, writes and deletes `tasks:Task`, and reads and deletes `tasks:Deadline`: it
-  attaches the task to due fee runs, ends it when `run` books the run, and cancels the reminder
-  tasks of versions before 0.5.0.
+  attaches the task to due fee runs, ends it when `run` books or `cancel` deletes the run, and
+  cancels the reminder tasks of versions before 0.5.0.
 
-The module has one account of its own, `system`, with the profile `agathe:system`. It
-runs the reminder schedule.
+The module has one account of its own, `system`, with the profile `agathe:system`. It runs the
+reminder schedule and ends the task of a fee run when the run is booked or cancelled.
 
 Suggested group: "Treasurer" with `agathe:treasurer`, assigned without a room (at the root,
 `profileRooms`): each right then acts at the room the profile names. At a room, every right would
@@ -46,7 +47,9 @@ the treasurer. For `members` and `accounting`, see their tenant administration g
 
 Nothing to assign anew and no data change. `agathe:treasurer` no longer detaches the task itself (no
 `delete` on `tasks:Task`, no right on `tasks:Deadline`); the module's account `system` does it when
-the run is booked, and gets those rights. The kernel applies the changed profiles at the upgrade.
+the run is booked or cancelled, and gets those rights. Deleting a planned fee run that carries its
+task goes through the new operation `cancel`; a plain delete of such a run needs `delete` on every
+type it carries. The kernel applies the changed profiles at the upgrade.
 
 ### Moving to 0.5.0
 

@@ -21,22 +21,31 @@ export const profiles: ProfileDef[] = [
     { sign: "+", art: ["read", "write"], types: ["agathe:FeeClassPosting"], room: "members" } ] },
   /**
    * Only for the module's account, all in the room `agathe`: attaches the task to due fee runs
-   * (`create`), ends it when `run` books the run (`write` to end its links, `delete` to detach it
-   * and a deadline put on it), and cancels the reminder tasks of versions before 0.5.0 (`write`).
+   * (`create`), ends it when `run` books or `cancel` deletes the run (`write` to end its links,
+   * `delete` to detach it and a deadline put on it), and cancels the reminder tasks of versions
+   * before 0.5.0 (`write`).
    */
   { name: "system", assign: "account", rights: [
     { sign: "+", art: ["read"], types: ["agathe:FeeRun"], room: "agathe" },
     { sign: "+", art: ["read", "create", "write", "delete"], types: ["tasks:Task"], room: "agathe" },
     { sign: "+", art: ["read", "delete"], types: ["tasks:Deadline"], room: "agathe" } ] },
 ];
-/** The module's own account: runs the reminder schedule, and so writes the role of the tasks. */
+/**
+ * The module's own account: runs the reminder schedule (and so writes the role of the tasks) and
+ * ends the task when `run` books or `cancel` deletes a run.
+ */
 export const carriers: CarrierDef[] = [ { name: "system", profiles: ["system"] } ];
 /**
  * `run` books a fee run at an accounting desk in the caller's identity and ends its task as the
- * module's account, in the same order; `remind` attaches `tasks:Task` with the role
+ * module's account, in the same order; `cancel` likewise ends the task of a planned fee run and
+ * deletes the run in the caller's identity; `remind` attaches `tasks:Task` with the role
  * `agathe:treasurer` to each planned fee run whose reminder date has come.
  */
-export const operations: OperationDef[] = [ { name: "run", impersonates: ["system"] }, { name: "remind" } ];
+export const operations: OperationDef[] = [
+  { name: "run", impersonates: ["system"] },
+  { name: "cancel", impersonates: ["system"] },
+  { name: "remind" },
+];
 export const schedules: ScheduleDef[] = [ { op: "remind", rrule: "FREQ=DAILY" } ];
 export const filters: Record<string, FilterDef> = {
   planned: { type: "agathe:FeeRun", where: "status = 'planned'" },

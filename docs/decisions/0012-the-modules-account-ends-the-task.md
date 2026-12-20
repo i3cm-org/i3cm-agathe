@@ -7,11 +7,11 @@
 ## Context
 
 In 0.5.0 `run` booked a fee run and detached its task in one order, both in the caller's identity;
-the treasurer had `delete` on `tasks:Task` and on `tasks:Deadline` for it. `tasks` 0.7.0-alpha.12
-reserves attaching and detaching the task part of an object that carries another module's type to
-that module. Its first rule admitted only the module's carrier; the rule it keeps admits whoever
-may write the whole object as well. A module's process should not depend on how wide that rule is,
-nor on what the caller happens to read of the task.
+the treasurer had `delete` on `tasks:Task` and on `tasks:Deadline` for it. `tasks` plans
+(0.7.0-alpha.12) to reserve attaching and detaching the task part of an object that carries another
+module's type: to that module's carrier, and to whoever may write the whole object. A module's
+process should not depend on how wide that rule ends up, nor on what the caller happens to read of
+the task.
 
 The kernel lets an operation act as one of its module's carriers (`impersonates`,
 `impersonate(...)`). The handle it gives writes in the same open order as the caller's: a failed
@@ -25,7 +25,11 @@ call aborts the whole order, also what the other handle wrote.
 2. `agathe:system` gets `delete` on `tasks:Task` and `read` and `delete` on `tasks:Deadline` in the
    room `agathe`; it already reads fee runs and reads, creates and writes `tasks:Task` there.
 3. `agathe:treasurer` keeps `read` and `write` on `tasks:Task` to work on the task, and loses
-   `delete` on it and the right on `tasks:Deadline`.
+   `delete` on it and its right on `tasks:Deadline`.
+4. A new operation `cancel` (also `impersonates: ["system"]`) deletes a planned fee run: it ends the
+   task as the module's account, exactly as `run` does, then deletes the run in the caller's
+   identity, in the same order. It refuses booked runs. `agathe:system` gets no `delete` on
+   `agathe:FeeRun`; the caller needs it.
 
 ## Alternatives considered
 
@@ -37,8 +41,9 @@ call aborts the whole order, also what the other handle wrote.
 
 - The booking and the end of the task are all or nothing; the module's account reads the run
   itself, so a caller who cannot read the task still books and the task still ends.
-- Works with `tasks` 0.7.0-alpha.7 and later, also with 0.7.0-alpha.12 in either form of its rule.
-- The treasurer can no longer detach the task without booking, and can no longer delete a planned
-  fee run that carries its task: deleting an object needs `delete` on every type it carries.
-  Someone who may also delete `tasks:Task` in the room `agathe` deletes such a run.
+- Works with `tasks` 0.7.0-alpha.7 and later; the module's account passes the planned rule either
+  way.
+- The treasurer can no longer detach the task without booking. Deleting a planned fee run that
+  carries its task goes through `cancel`; a plain delete of such a run needs `delete` on every type
+  it carries.
 - `typecat` does not warn: the operation grants nothing as the carrier.

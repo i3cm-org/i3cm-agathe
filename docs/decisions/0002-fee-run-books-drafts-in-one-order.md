@@ -2,6 +2,8 @@
 
 - Status: accepted
 - Date: 2026-11-27
+- Note (2026-12-20): since 0.5.1 `run` still books in the caller's identity but ends the run's task
+  as the module's account ([0012](0012-the-modules-account-ends-the-task.md)).
 
 ## Context
 

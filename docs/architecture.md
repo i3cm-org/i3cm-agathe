@@ -62,11 +62,13 @@ treasurer also reads and writes the booking part of fee classes in the room `mem
 writes the task of a fee run in the room `agathe`: `agathe:treasurer` is the role the task names. No
 profile of `agathe` places or removes objects; `agathe` moves nothing. The module's own account
 `system` (profile `agathe:system`, `assign: "account"`) runs the reminder schedule and ends the task
-when `run` books a run (`run` impersonates it in the same order): in the room `agathe` it reads fee
-runs, reads, creates (attaches), writes and deletes (detaches) `tasks:Task`, and reads and deletes
-`tasks:Deadline`. Only this account writes the role of a task on a fee run and attaches or detaches
-the task; `tasks` refuses the role from anyone else, and from 0.7.0-alpha.12 on it reserves the task
-part to the module.
+when `run` books or `cancel` deletes a run (both impersonate it in the same order): in the room
+`agathe` it reads fee runs, reads, creates (attaches), writes and deletes (detaches) `tasks:Task`,
+and reads and deletes `tasks:Deadline`. Only this account writes the role of a task on a fee run;
+`tasks` refuses the role from anyone else. The module attaches and detaches the task only through
+this account; a holder of `tasks:worker` can still do so by hand. `tasks` plans to reserve attaching
+and detaching the task part of a module's object (0.7.0-alpha.12, not released yet): to that
+module's account and to whoever may write the whole object. The module's account passes either way.
 
 ## Signing
 
