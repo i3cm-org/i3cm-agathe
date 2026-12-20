@@ -38,8 +38,9 @@ agathe:FeeRun ──receivablesAccount──────────────
   ([decision 0002](decisions/0002-fee-run-books-drafts-in-one-order.md)). From there `accounting`'s
   rules apply: finalizing, balance checks, open items, invoice data.
 - A daily schedule, as the module's own account, attaches `tasks:Task` to each planned fee run whose
-  reminder date has come, with the treasurer's role; booking the run detaches it
-  ([decision 0011](decisions/0011-the-task-is-a-part-of-the-fee-run.md)).
+  reminder date has come, with the treasurer's role; booking the run detaches it, as the module's
+  account in the same order ([decision 0011](decisions/0011-the-task-is-a-part-of-the-fee-run.md),
+  [decision 0012](decisions/0012-the-modules-account-ends-the-task.md)).
 
 ## Rooms
 
@@ -57,13 +58,15 @@ The profile `agathe:treasurer` (`assign: "person"`) includes `members:reader` an
 `accounting:clerk`, so the fee run works with the treasurer's rights in both modules. Like every
 clerk, the treasurer books at an accounting desk: accounting assigns its profile `accounting:desk`
 at the desk's room, and the treasurer reaches the entries there, not those of other desks. The
-treasurer also reads and writes the booking part of fee classes in the room `members`, and reads,
-writes and deletes (detaches) the task of a fee run, and reads and deletes a deadline put on it, in
-the room `agathe`: `agathe:treasurer` is the role the task names. No profile of `agathe` places or
-removes objects; `agathe` moves nothing. The module's own account `system` (profile `agathe:system`,
-`assign: "account"`) only runs the reminder schedule: it reads fee runs and reads, creates
-(attaches) and writes `tasks:Task` in the room `agathe`. Only this account writes the role of a task
-on a fee run; `tasks` refuses it from anyone else.
+treasurer also reads and writes the booking part of fee classes in the room `members`, and reads and
+writes the task of a fee run in the room `agathe`: `agathe:treasurer` is the role the task names. No
+profile of `agathe` places or removes objects; `agathe` moves nothing. The module's own account
+`system` (profile `agathe:system`, `assign: "account"`) runs the reminder schedule and ends the task
+when `run` books a run (`run` impersonates it in the same order): in the room `agathe` it reads fee
+runs, reads, creates (attaches), writes and deletes (detaches) `tasks:Task`, and reads and deletes
+`tasks:Deadline`. Only this account writes the role of a task on a fee run and attaches or detaches
+the task; `tasks` refuses the role from anyone else, and from 0.7.0-alpha.12 on it reserves the task
+part to the module.
 
 ## Signing
 

@@ -1,6 +1,7 @@
 # 0011 — The task is a part of the fee run, for the treasurer's role
 
-- Status: accepted
+- Status: accepted; point 3 and the alternative "Detach the task as the module's account" amended
+  by [0012](0012-the-modules-account-ends-the-task.md)
 - Date: 2026-12-20
 - Supersedes: [0003](0003-reminders-as-tasks.md)
 

@@ -32,22 +32,27 @@ in `i3cm/module.ts`. The operation runs with the caller's rights.
   Memberships without a fee class are left out without being counted.
 - The run's status becomes `booked`, also when no membership was active in the year. A run is
   booked once.
-- If the run carries a task (`tasks:Task`, attached by the [reminder](#reminder)), the same order
-  ends its links and detaches it: the task ends with the booking. The kernel refuses to detach a
-  type while a reference that needs it is still linked, so the order first ends every link at the
-  ends `assignees`, `escalateTo`, `editor`, `concerns`, `series`, `current`, `occurrences` and
-  `currentOf`, also links the module never makes; `tasks` refuses `parent` and `subtasks` for a
-  task with a role. A deadline (`tasks:Deadline`, a facet that requires the task) is detached
-  first. Detaching needs `delete` on both types in the room `agathe`, which `agathe:treasurer`
-  gives. Ending the links needs `write` on the task part only. The exception is the ends
+- If the run carries a task (`tasks:Task`, attached by the [reminder](#reminder)), the task ends
+  with the booking, in the same order. `run` declares `impersonates: ["system"]`: after the booking,
+  in the caller's identity, it reads the run again as the module's account `agathe:system` and,
+  through that account, ends the task's links and detaches it. `tasks` 0.7.0-alpha.12 reserves
+  detaching the task part of a module's object to that module; the module's account is admitted by
+  every version of the rule, the treasurer's rights need not be.
+- The booking and the cleanup are one order: both handles write in the kernel's open order of the
+  operation, and any failed call aborts the whole order, also what the other handle wrote. A run is
+  never booked with its task left over, nor its task removed without the booking. The booking
+  keeps `expectVersions` on the run.
+- The kernel refuses to detach a type while a reference that needs it is still linked, so the
+  account first ends every link at the ends `assignees`, `escalateTo`, `editor`, `concerns`,
+  `series`, `current`, `occurrences` and `currentOf`, also links the module never makes; `tasks`
+  refuses `parent` and `subtasks` for a task with a role. A deadline (`tasks:Deadline`, a facet
+  that requires the task) is detached first. The account needs `write` on `tasks:Task` to end the
+  links and `delete` on both types to detach them, in the room `agathe`. The exception is the ends
   `occurrences` and `currentOf`: there the links belong to the other tasks. If someone made the
-  run's task the template or the current occurrence of a series, and the caller may not write
-  those tasks, the kernel refuses the booking.
-- `run` learns whether the run carries a task from the object as the caller reads it: the kernel
-  lists only the parts the caller may read. A caller who cannot read `tasks:Task` books the run and
-  leaves the task attached; it then has to be detached by hand. A caller who reads `tasks:Task` but
-  not `tasks:Deadline` cannot book a run whose task carries a deadline: the kernel refuses to detach
-  the task while the deadline needs it. `agathe:treasurer` reads both types.
+  run's task the template or the current occurrence of a series of tasks outside the room
+  `agathe`, the kernel refuses the booking. A facet of another module that requires `tasks:Task`
+  would block the detach as well (`type.precondition`); only `tasks:Deadline` exists today.
+- What the caller may read of the task does not matter: the module's account reads the run itself.
 
 The answer is `{ "id", "booked", "skipped", "withoutDebtor", "entries" }`: the number
 of entries booked, the number of memberships skipped for a zero fee, the number of
@@ -109,10 +114,12 @@ that are `planned`, whose `reminderDate` is today or earlier and that are not fr
   `tasks` (0.7.0-alpha.7 or later) refuses a role written by anyone else (`tasks.role_reserved`).
 - A run that already carries `tasks:Task` gets nothing, whatever the task's status. From `tasks`
   0.7.0-alpha.8 on, a task with a role cannot be set `done` or `cancelled`
-  (`tasks.status_reserved`): it ends only when the run is booked (`run` detaches it). With
-  0.7.0-alpha.7 a holder of the task's rights can still close it; that does not book the run, and
-  the reminder does not open it again. A fee run that is not to be booked is deleted, and its task
-  with it.
+  (`tasks.status_reserved`): it ends only when the run is booked (`run` detaches it as the module's
+  account). With 0.7.0-alpha.7 a holder of the task's rights can still close it; that does not book
+  the run, and the reminder does not open it again. A fee run that is not to be booked is deleted,
+  and its task with it; deleting an object needs `delete` on every type it carries, so from 0.5.1
+  on, a run that carries its task is deleted by someone who may also delete `tasks:Task` in the
+  room `agathe` (such as a holder of `tasks:worker`), not by the treasurer alone.
 
 One run of the schedule attaches the task to at most 100 fee runs, looking at up to 10,000 due fee
 runs (those that carry a task included); the rest follows the next day. The order expects the

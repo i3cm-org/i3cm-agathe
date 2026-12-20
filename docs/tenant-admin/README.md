@@ -19,12 +19,13 @@ kernel 0.12.8 or later (an older kernel refuses to install it) and `tasks` 0.7.0
   books its drafts at the treasurer's accounting desk: the head of accounting creates a desk for the
   treasurer, and accounting gives the treasurer the desk's profile there. Without a desk the run
   refuses with `agathe.no_desk`. The treasurer is also the responsible role of a due fee run: the
-  profile reads, writes and deletes `tasks:Task` and reads and deletes `tasks:Deadline` in the room
-  `agathe`, so its holders see the task of a fee run in the views of `tasks` ("Open", "By role") and
-  booking the run detaches it.
-- `agathe:system` is only for the module's own account. It reads fee runs and reads, creates and
-  writes `tasks:Task` in the room `agathe`: it attaches the task to due fee runs and cancels the
-  reminder tasks of versions before 0.5.0.
+  profile reads and writes `tasks:Task` in the room `agathe`, so its holders see the task of a fee
+  run in the views of `tasks` ("Open", "By role") and work on it. Booking the run ends the task,
+  through the module's account.
+- `agathe:system` is only for the module's own account. In the room `agathe` it reads fee runs,
+  reads, creates, writes and deletes `tasks:Task`, and reads and deletes `tasks:Deadline`: it
+  attaches the task to due fee runs, ends it when `run` books the run, and cancels the reminder
+  tasks of versions before 0.5.0.
 
 The module has one account of its own, `system`, with the profile `agathe:system`. It
 runs the reminder schedule.
@@ -40,6 +41,12 @@ The kernel does not carry over assignments of profiles that had a condition, dir
 `includes`. `agathe:treasurer` includes `accounting:clerk`, so its assignments are not carried over:
 after the switch, assign `agathe:treasurer` again, and have the head of accounting create a desk for
 the treasurer. For `members` and `accounting`, see their tenant administration guides.
+
+### Moving to 0.5.1
+
+Nothing to assign anew and no data change. `agathe:treasurer` no longer detaches the task itself (no
+`delete` on `tasks:Task`, no right on `tasks:Deadline`); the module's account `system` does it when
+the run is booked, and gets those rights. The kernel applies the changed profiles at the upgrade.
 
 ### Moving to 0.5.0
 
