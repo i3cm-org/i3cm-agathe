@@ -1,6 +1,7 @@
 # 0011 — The task is a part of the fee run, for the treasurer's role
 
-- Status: accepted
+- Status: accepted; point 3, the alternative "Detach the task as the module's account" and the first
+  consequence on detaching amended by [0012](0012-the-modules-account-ends-the-task.md)
 - Date: 2026-12-20
 - Supersedes: [0003](0003-reminders-as-tasks.md)
 
@@ -62,4 +63,5 @@ module's own account writes that role (`tasks.role_reserved` for anyone else).
 - If someone links an account the treasurer cannot read as an assignee of the task, `run` still ends
   that link: unlinking a lookup end needs no right on its other end.
 - The cancelling of old reminder tasks stays in `remind` until no tenant can hold one; it costs one
-  query a day. Then `agathe:system` loses `write` on `tasks:Task`.
+  query a day. Then `agathe:system` loses `write` on `tasks:Task` (no longer so since 0.5.1: the
+  account needs `write` to end the task's links, see 0012).

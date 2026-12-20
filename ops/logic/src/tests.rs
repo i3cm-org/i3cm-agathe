@@ -5,15 +5,56 @@ use std::cell::RefCell;
 /// records every call and applies it to a copy of the objects, which replaces them only when the
 /// whole call succeeds. Like the kernel it refuses a changed version (`version.changed`), a second
 /// part of a type (`type.already_attached`), a task detached while a link at one of its ends or
-/// its deadline facet remains (`reference.type_lost`, `type.precondition`).
+/// its deadline facet remains (`reference.type_lost`, `type.precondition`). It refuses attaching or
+/// detaching `tasks:Task` on an object of this module by anyone but the module's account
+/// (`tasks.part_reserved`), the strictest rule `tasks` has had for it; the module's account passes
+/// every version of that rule. `Fake` itself is the caller's
+/// handle (a person); `carrier()` and `sys()` give the handle of the module's account `system`,
+/// on the same objects. Each call of `order` is recorded with the identity that made it.
+/// A facet of another module that requires `tasks:Task`; the module does not know it.
+const FOREIGN_FACET: &str = "other:NeedsTask";
+
 #[derive(Default)]
 struct Fake {
     objects: RefCell<HashMap<String, Value>>,
     results: HashMap<String, Vec<String>>,
     queries: RefCell<Vec<(String, String)>>,
     orders: RefCell<Vec<Value>>,
+    /// Per call of `order`, who made it: `caller` or `system`.
+    by: RefCell<Vec<&'static str>>,
     /// Objects `may` answers `false` for.
     denied: Vec<String>,
+    /// Types whose parts the caller cannot read (the kernel leaves them out of `get`).
+    unreadable: Vec<&'static str>,
+    /// `carrier()` fails, as on an operation not marked for the carrier.
+    no_carrier: bool,
+}
+
+/// The handle of the module's account on a fake.
+struct As<'a>(&'a Fake);
+
+impl Fake {
+    fn sys(&self) -> As<'_> {
+        As(self)
+    }
+}
+
+impl Host for As<'_> {
+    fn get(&self, id: &str) -> Result<Value, String> {
+        self.0.get_as("system", id)
+    }
+    fn query(&self, t: &str, filter: &Value) -> Result<Value, String> {
+        self.0.query(t, filter)
+    }
+    fn may(&self, id: &str, art: &str) -> Result<bool, String> {
+        self.0.may(id, art)
+    }
+    fn carrier(&self) -> Result<Box<dyn Host + '_>, String> {
+        Ok(Box::new(As(self.0)))
+    }
+    fn order(&self, ops: &Value) -> Result<Value, String> {
+        self.0.order_as("system", ops)
+    }
 }
 
 fn kernel_error(id: &str, status: u16) -> String {
@@ -22,11 +63,7 @@ fn kernel_error(id: &str, status: u16) -> String {
 
 impl Host for Fake {
     fn get(&self, id: &str) -> Result<Value, String> {
-        self.objects
-            .borrow()
-            .get(id)
-            .cloned()
-            .ok_or_else(|| error("object.not_found", 404, "not found", "", json!({})))
+        self.get_as("caller", id)
     }
     fn query(&self, t: &str, filter: &Value) -> Result<Value, String> {
         self.queries.borrow_mut().push((
@@ -47,8 +84,35 @@ impl Host for Fake {
     fn may(&self, id: &str, _art: &str) -> Result<bool, String> {
         Ok(!self.denied.iter().any(|d| d == id))
     }
+    fn carrier(&self) -> Result<Box<dyn Host + '_>, String> {
+        if self.no_carrier {
+            return Err(kernel_error("module.impersonate_denied", 404));
+        }
+        Ok(Box::new(self.sys()))
+    }
     fn order(&self, ops: &Value) -> Result<Value, String> {
+        self.order_as("caller", ops)
+    }
+}
+
+impl Fake {
+    fn get_as(&self, who: &str, id: &str) -> Result<Value, String> {
+        let mut v = self
+            .objects
+            .borrow()
+            .get(id)
+            .cloned()
+            .ok_or_else(|| error("object.not_found", 404, "not found", "", json!({})))?;
+        if who != "system"
+            && let Some(parts) = v["parts"].as_array_mut()
+        {
+            parts.retain(|p| !self.unreadable.iter().any(|t| p["type"] == *t));
+        }
+        Ok(v)
+    }
+    fn order_as(&self, who: &'static str, ops: &Value) -> Result<Value, String> {
         self.orders.borrow_mut().push(ops.clone());
+        self.by.borrow_mut().push(who);
         let mut state = self.objects.borrow().clone();
         for (id, v) in ops["expectVersions"].as_object().into_iter().flatten() {
             if state.get(id).map(|o| &o["_version"]) != Some(v) {
@@ -74,7 +138,25 @@ impl Host for Fake {
                 continue;
             };
             let t = op["type"].as_str().unwrap_or_default();
+            if op["op"] == "delete" {
+                // `tasks` does not check deleting the whole object; the kernel asks `delete` on every
+                // type the object carries: the caller (the treasurer) has none on the task types,
+                // the module's account none on fee runs
+                let denied = if who == "system" {
+                    carries(o, RUN)
+                } else {
+                    carries(o, TASK) || carries(o, DEADLINE)
+                };
+                if denied {
+                    return Err(kernel_error("rights.denied", 403));
+                }
+                state.remove(id);
+                continue;
+            }
             match op["op"].as_str().unwrap_or_default() {
+                "attach" | "detach" if t == TASK && who != "system" && carries(o, RUN) => {
+                    return Err(kernel_error("tasks.part_reserved", 422));
+                }
                 "attach" => {
                     if carries(o, t) {
                         return Err(kernel_error("type.already_attached", 409));
@@ -95,7 +177,7 @@ impl Host for Fake {
                                 "params": { "violations": [{ "error_id": "reference.type_lost" }] } })
                             .to_string());
                         }
-                        if carries(o, DEADLINE) {
+                        if carries(o, DEADLINE) || carries(o, FOREIGN_FACET) {
                             return Err(json!({ "error_id": "integrity.violated", "status": 409,
                                 "params": { "violations": [{ "error_id": "type.precondition" }] } })
                             .to_string());
@@ -365,7 +447,7 @@ fn with_task(f: &mut Fake, id: &str) {
 #[test]
 fn remind_attaches_a_task_with_the_treasurers_role_to_the_run() {
     let f = due_runs();
-    let out = remind(&f).unwrap();
+    let out = remind(&f.sys()).unwrap();
     assert_eq!(out["reminded"], json!(["run"]));
     assert_eq!(out["legacyDeferred"], true);
     let orders = f.orders.borrow();
@@ -393,11 +475,12 @@ fn remind_attaches_a_task_with_the_treasurers_role_to_the_run() {
 #[test]
 fn remind_attaches_once_not_twice() {
     let f = due_runs();
-    assert_eq!(remind(&f).unwrap()["reminded"], json!(["run"]));
-    assert_eq!(remind(&f).unwrap()["reminded"], json!([]));
+    assert_eq!(remind(&f.sys()).unwrap()["reminded"], json!(["run"]));
+    assert_eq!(remind(&f.sys()).unwrap()["reminded"], json!([]));
     assert_eq!(f.orders.borrow().len(), 1, "no second attach");
     // and the kernel would refuse one
     let e = f
+        .sys()
         .order(&json!([{ "op": "attach", "id": "run", "type": TASK, "values": {} }]))
         .unwrap_err();
     assert_eq!(error_id(&e), "type.already_attached");
@@ -420,8 +503,12 @@ impl Host for Racing {
     fn may(&self, id: &str, art: &str) -> Result<bool, String> {
         self.0.may(id, art)
     }
+    fn carrier(&self) -> Result<Box<dyn Host + '_>, String> {
+        self.0.carrier()
+    }
     fn order(&self, ops: &Value) -> Result<Value, String> {
-        self.0.order(ops)
+        // a schedule runs as the module's account
+        self.0.sys().order(ops)
     }
 }
 
@@ -437,7 +524,7 @@ fn remind_attaches_nothing_to_a_run_changed_meanwhile() {
 fn remind_does_nothing_without_due_runs() {
     // future reminder dates and booked runs are left out by the query
     let f = club("planned");
-    assert_eq!(remind(&f).unwrap()["reminded"], json!([]));
+    assert_eq!(remind(&f.sys()).unwrap()["reminded"], json!([]));
     assert!(f.orders.borrow().is_empty());
 }
 
@@ -445,7 +532,7 @@ fn remind_does_nothing_without_due_runs() {
 fn remind_leaves_a_booked_run_alone_even_if_the_query_returns_it() {
     let mut f = club("booked");
     f.results.insert(RUN.into(), vec!["run".into()]);
-    assert_eq!(remind(&f).unwrap()["reminded"], json!([]));
+    assert_eq!(remind(&f.sys()).unwrap()["reminded"], json!([]));
     assert!(f.orders.borrow().is_empty());
 }
 
@@ -464,7 +551,7 @@ fn remind_budget_counts_new_tasks_not_runs_that_carry_one() {
     f.objects.get_mut().insert("late".into(), template);
     ids.push("late".into());
     f.results.insert(RUN.into(), ids);
-    assert_eq!(remind(&f).unwrap()["reminded"], json!(["late"]));
+    assert_eq!(remind(&f.sys()).unwrap()["reminded"], json!(["late"]));
 }
 
 #[test]
@@ -477,7 +564,10 @@ fn remind_stops_at_the_budget() {
     }
     f.results.insert(RUN.into(), ids);
     assert_eq!(
-        remind(&f).unwrap()["reminded"].as_array().unwrap().len(),
+        remind(&f.sys()).unwrap()["reminded"]
+            .as_array()
+            .unwrap()
+            .len(),
         REMIND_BUDGET
     );
 }
@@ -489,7 +579,7 @@ fn remind_cancels_old_reminder_tasks_on_a_day_without_attaches() {
     let old: Vec<String> = (0..LEGACY_BUDGET + 5).map(|i| format!("old{i}")).collect();
     f.results.insert(TASK.into(), old.clone());
     f.denied = vec!["old1".into()];
-    let out = remind(&f).unwrap();
+    let out = remind(&f.sys()).unwrap();
     assert_eq!(out["reminded"], json!([]));
     let cancelled: Vec<&String> = old[..=LEGACY_BUDGET]
         .iter()
@@ -520,7 +610,7 @@ fn old_tasks_it_may_not_write_do_not_take_the_budget() {
     f.results.insert(TASK.into(), old.clone());
     // the first budget's worth cannot be written
     f.denied = old[..LEGACY_BUDGET].to_vec();
-    let out = remind(&f).unwrap();
+    let out = remind(&f.sys()).unwrap();
     assert_eq!(out["skipped"], json!(old[..LEGACY_BUDGET]));
     assert_eq!(out["cancelled"], json!(old[LEGACY_BUDGET..]));
     assert_eq!(ops_of(&f.orders.borrow()[0]).len(), LEGACY_BUDGET);
@@ -530,7 +620,7 @@ fn old_tasks_it_may_not_write_do_not_take_the_budget() {
 fn remind_leaves_old_tasks_for_later_when_it_attaches() {
     let mut f = due_runs();
     f.results.insert(TASK.into(), vec!["old0".into()]);
-    let out = remind(&f).unwrap();
+    let out = remind(&f.sys()).unwrap();
     assert_eq!(out["reminded"], json!(["run"]));
     assert_eq!(out["cancelled"], json!([]));
     let orders = f.orders.borrow();
@@ -541,25 +631,27 @@ fn remind_leaves_old_tasks_for_later_when_it_attaches() {
 // --- run and the task
 
 #[test]
-fn run_ends_the_tasks_links_and_detaches_it_in_the_booking_order() {
+fn run_books_as_the_caller_and_ends_the_task_as_the_modules_account() {
     let mut f = club("planned");
     with_task(&mut f, "run");
     // links the module never makes
     f.objects.get_mut().get_mut("run").unwrap()["references"]["assignees"] = json!(["someone"]);
     f.objects.get_mut().get_mut("run").unwrap()["references"]["occurrences"] = json!(["t2"]);
     run(&f, &json!({ "id": "run" })).unwrap();
+    assert_eq!(*f.by.borrow(), ["caller", "system"]);
     let orders = f.orders.borrow();
-    assert_eq!(orders.len(), 1, "booking and detaching in one order");
-    let ops = ops_of(&orders[0]);
-    let detach = ops
-        .iter()
-        .position(|o| o["op"] == "detach")
-        .expect("detached");
-    assert_eq!(
-        ops[detach],
-        json!({ "op": "detach", "id": "run", "type": TASK })
+    // the booking: in the caller's identity, with the run's version, nothing of the task
+    let booking = ops_of(&orders[0]);
+    assert_eq!(orders[0]["expectVersions"]["run"], 3);
+    assert!(
+        booking
+            .iter()
+            .all(|o| o["op"] != "detach" && o["op"] != "unlink")
     );
-    let ends: Vec<&str> = ops[..detach]
+    assert_eq!(booking.last().unwrap()["types"][RUN]["status"], "booked");
+    // the task: as the module's account, its links first, then the part
+    let cleanup = ops_of(&orders[1]);
+    let ends: Vec<&str> = cleanup
         .iter()
         .filter(|o| o["op"] == "unlink" && o["id"] == "run")
         .map(|o| o["end"].as_str().unwrap())
@@ -577,7 +669,10 @@ fn run_ends_the_tasks_links_and_detaches_it_in_the_booking_order() {
             "currentOf"
         ]
     );
-    assert_eq!(ops.last().unwrap()["types"][RUN]["status"], "booked");
+    assert_eq!(
+        cleanup.last().unwrap(),
+        &json!({ "op": "detach", "id": "run", "type": TASK })
+    );
     let after = f.get("run").unwrap();
     assert!(!carries(&after, TASK));
     assert_eq!(part(&after, RUN).unwrap()["status"], "booked");
@@ -592,7 +687,7 @@ fn run_detaches_a_deadline_before_the_task() {
         .unwrap()
         .push(json!({ "type": DEADLINE, "attributes": { "direction": "against_us" } }));
     run(&f, &json!({ "id": "run" })).unwrap();
-    let ops = ops_of(&f.orders.borrow()[0]);
+    let ops = ops_of(&f.orders.borrow()[1]);
     let detached: Vec<&str> = ops
         .iter()
         .filter(|o| o["op"] == "detach")
@@ -604,11 +699,48 @@ fn run_detaches_a_deadline_before_the_task() {
 }
 
 #[test]
+fn run_ends_the_task_also_when_the_caller_cannot_read_it() {
+    let mut f = club("planned");
+    with_task(&mut f, "run");
+    f.unreadable = vec![TASK, DEADLINE];
+    assert!(
+        !carries(&f.get("run").unwrap(), TASK),
+        "hidden from the caller"
+    );
+    run(&f, &json!({ "id": "run" })).unwrap();
+    assert!(!carries(&f.sys().get("run").unwrap(), TASK));
+}
+
+#[test]
+fn the_fake_refuses_the_task_part_to_a_person_like_tasks() {
+    let mut f = club("planned");
+    with_task(&mut f, "run");
+    for op in ["detach", "attach"] {
+        let e = f
+            .order(&json!([{ "op": op, "id": "run", "type": TASK, "values": {} }]))
+            .unwrap_err();
+        assert_eq!(error_id(&e), "tasks.part_reserved");
+    }
+}
+
+#[test]
+fn run_fails_as_a_whole_when_the_task_cannot_be_ended() {
+    // a failed call aborts the kernel's whole order, the booking included: `run` passes the
+    // failure on instead of answering success
+    let mut f = club("planned");
+    with_task(&mut f, "run");
+    f.no_carrier = true;
+    let e = run(&f, &json!({ "id": "run" })).unwrap_err();
+    assert_eq!(error_id(&e), "module.impersonate_denied");
+}
+
+#[test]
 fn the_fake_refuses_a_detach_like_the_kernel() {
     let mut f = club("planned");
     with_task(&mut f, "run");
     f.objects.get_mut().get_mut("run").unwrap()["references"]["escalateTo"] = json!(["boss"]);
     let e = f
+        .sys()
         .order(&json!([{ "op": "detach", "id": "run", "type": TASK }]))
         .unwrap_err();
     assert!(e.contains("reference.type_lost"), "{e}");
@@ -619,6 +751,7 @@ fn the_fake_refuses_a_detach_like_the_kernel() {
 fn run_without_a_task_detaches_nothing() {
     let f = club("planned");
     run(&f, &json!({ "id": "run" })).unwrap();
+    assert_eq!(*f.by.borrow(), ["caller"]);
     let ops = ops_of(&f.orders.borrow()[0]);
     assert!(
         ops.iter()
@@ -739,4 +872,73 @@ fn run_refuses_a_desk_that_is_none_or_has_no_room() {
     let e = run(&f, &json!({ "id": "run" })).unwrap_err();
     assert_eq!(error_id(&e), "agathe.desk_without_room");
     assert!(f.orders.borrow().is_empty());
+}
+
+#[test]
+fn run_fails_when_the_accounts_order_is_refused() {
+    let mut f = club("planned");
+    with_task(&mut f, "run");
+    f.objects.get_mut().get_mut("run").unwrap()["parts"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({ "type": FOREIGN_FACET, "attributes": {} }));
+    let e = run(&f, &json!({ "id": "run" })).unwrap_err();
+    assert!(e.contains("type.precondition"), "{e}");
+    assert_eq!(*f.by.borrow(), ["caller", "system"]);
+}
+
+#[test]
+fn cancel_ends_the_task_as_the_modules_account_and_deletes_as_the_caller() {
+    let mut f = club("planned");
+    with_task(&mut f, "run");
+    f.objects.get_mut().get_mut("run").unwrap()["parts"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({ "type": DEADLINE, "attributes": {} }));
+    let out = cancel(&f, &json!({ "id": "run" })).unwrap();
+    assert_eq!(out["taskEnded"], true);
+    assert_eq!(*f.by.borrow(), ["system", "caller"]);
+    let orders = f.orders.borrow();
+    assert_eq!(orders[0]["expectVersions"]["run"], 3);
+    assert_eq!(
+        ops_of(&orders[0]).last().unwrap(),
+        &json!({ "op": "detach", "id": "run", "type": TASK })
+    );
+    assert_eq!(orders[1], json!([{ "op": "delete", "id": "run" }]));
+    assert!(f.get("run").is_err());
+}
+
+#[test]
+fn cancel_without_a_task_only_deletes() {
+    let f = club("planned");
+    let out = cancel(&f, &json!({ "id": "run" })).unwrap();
+    assert_eq!(out["taskEnded"], false);
+    assert_eq!(*f.by.borrow(), ["caller"]);
+    let orders = f.orders.borrow();
+    assert_eq!(orders[0]["expectVersions"]["run"], 3);
+    assert_eq!(ops_of(&orders[0]), [json!({ "op": "delete", "id": "run" })]);
+    assert!(f.get("run").is_err());
+}
+
+#[test]
+fn cancel_refuses_a_booked_run() {
+    let mut f = club("booked");
+    with_task(&mut f, "run");
+    let e = cancel(&f, &json!({ "id": "run" })).unwrap_err();
+    assert_eq!(error_id(&e), "agathe.already_booked");
+    assert!(f.orders.borrow().is_empty());
+    assert_eq!(
+        error_id(&cancel(&f, &json!({})).unwrap_err()),
+        "agathe.missing_id"
+    );
+}
+
+#[test]
+fn the_fake_refuses_deleting_a_run_with_its_task_without_delete_on_every_type() {
+    let mut f = club("planned");
+    with_task(&mut f, "run");
+    let e = f
+        .order(&json!([{ "op": "delete", "id": "run" }]))
+        .unwrap_err();
+    assert_eq!(error_id(&e), "rights.denied");
 }

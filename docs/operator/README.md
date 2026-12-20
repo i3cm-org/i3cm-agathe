@@ -19,7 +19,7 @@ The code is a Cargo workspace in `ops/` with two crates:
 
 | Crate | Content |
 |---|---|
-| `agathe-logic` | the operation and the schedule in plain Rust, written against a small `Host` trait and tested without the kernel |
+| `agathe-logic` | the operations and the schedule in plain Rust, written against a small `Host` trait and tested without the kernel |
 | `agathe-ops` | the component for the kernel's WIT world `i3cm:module@0.12.0` (`ops/wit/module.wit`); it dispatches by operation name to the logic crate |
 
 ```sh
@@ -36,8 +36,9 @@ each with its SHA-256).
 
 `ops/wit/module.wit` is a copy of the kernel's interface file at the kernel version named in its
 first line (`i3cm:module@0.12.0`, kernel 0.12.8); it is not edited here. The module calls only
-`get`, `query`, `order` and `may` (for `write` only); nothing it uses changed meaning since the
-interfaces it was built against before (`i3cm:module@0.11.0` and `@0.6.6`). The CI's lint step
+`get`, `query`, `order`, `may` (for `write` only) and, from 0.5.1 on, `impersonate` (only in `run`
+and `cancel`, for the carrier `system`); nothing it uses changed meaning since the interfaces it was
+built against before (`i3cm:module@0.11.0` and `@0.6.6`). The CI's lint step
 (`.github/check-wit.sh`) fails unless the workflow's `kernel-ref` is `v<minKernel>`, the kernel
 checkout is at that tag, the copy's header comment names that tag, and the copy from its `package`
 line on equals `wit/module.wit` of the kernel at that tag. When `minKernel` rises, update the copy,
@@ -108,6 +109,14 @@ the daily schedule `remind`, at most 100 per run, in runs that attach no task an
 their own; nothing runs at the upgrade itself, so the upgrade cannot hold up a tenant. The profile
 `agathe:system` no longer includes `tasks:worker`: the module's account reaches only tasks in the
 room `agathe`.
+
+**To 0.5.1:** no data change. Only the profiles change: `agathe:system` gets `delete` on
+`tasks:Task` and `read` and `delete` on `tasks:Deadline` in the room `agathe`, `agathe:treasurer`
+loses `delete` on `tasks:Task` and its right on `tasks:Deadline`, and `run` ends the task as the
+module's account (`impersonates: ["system"]`), as does the new operation `cancel`. Works with
+`tasks` 0.7.0-alpha.7 and later. `tasks` plans to reserve attaching and detaching the task part of a
+module's object (0.7.0-alpha.12, not released yet): to that module's account and to whoever may
+write the whole object. The module's account passes either way.
 
 When a tenant moves to kernel 0.12, the kernel does not carry over assignments of
 `agathe:treasurer`, because it includes `accounting:clerk`; the tenant administrator assigns it

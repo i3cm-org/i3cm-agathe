@@ -94,6 +94,29 @@ icon weight orders an object's icons, highest first: 50 for `agathe:FeeRun`, 10 
 on the scheme's circle is 19 (`color.start`). Marking the states of fee runs and fee classes without
 a revenue account waits for classes for states: the kernel's colour scheme names none yet.
 
+## Changes in 0.5.1
+
+- **The module's account ends the task.** `run` still books in the caller's identity, and then, in
+  the same order, ends the task of the run as the module's account `agathe:system` (`impersonates:
+  ["system"]`): it ends the task's links, detaches a deadline put on it and detaches the task. The
+  booking and the end of the task stay all or nothing. `tasks` plans to reserve attaching and
+  detaching the task part of a module's object (0.7.0-alpha.12, not released yet): to that module's
+  account and to whoever may write the whole object. The module's account passes either way, and
+  what the caller reads of the task no longer matters ([decision
+  0012](docs/decisions/0012-the-modules-account-ends-the-task.md)).
+- **Rights.** `agathe:system` gets `delete` on `tasks:Task` and `read` and `delete` on
+  `tasks:Deadline` in the room `agathe`. `agathe:treasurer` keeps `read` and `write` on `tasks:Task`
+  and loses `delete` on it and its right on `tasks:Deadline`.
+- **Cancelling a fee run.** The new operation `cancel` deletes a planned fee run in the caller's
+  identity and ends its task as the module's account first, in the same order; booked runs are
+  refused. Deleting a planned run that carries its task goes through `cancel`; a plain delete of
+  such a run needs `delete` on every type it carries.
+- **Requirements** unchanged: `tasks` 0.7.0-alpha.7 or later, kernel 0.12.8 or later.
+
+### Upgrading to 0.5.1
+
+Nothing to do by hand and no data change; the kernel applies the changed profiles at the upgrade.
+
 ## Changes in 0.5.0
 
 - **The reminder is a task on the fee run.** The daily schedule `remind` no longer creates a task

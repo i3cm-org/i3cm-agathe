@@ -7,7 +7,7 @@ points to its successor. New records start from [the template](0000-template.md)
 | Record | Decision | Status |
 |---|---|---|
 | [0001](0001-link-lives-in-the-customizing-module.md) | The link from fee class to revenue account lives in the customizing module | accepted |
-| [0002](0002-fee-run-books-drafts-in-one-order.md) | A fee run books drafts, in one order, in the caller's identity | accepted |
+| [0002](0002-fee-run-books-drafts-in-one-order.md) | A fee run books drafts, in one order, in the caller's identity | accepted; see the note on 0012 |
 | [0003](0003-reminders-as-tasks.md) | Reminders are tasks, created by a daily schedule | superseded by 0011 |
 | [0004](0004-signed-with-its-own-key.md) | The module is signed with a key of its own | accepted |
 | [0005](0005-fee-run-books-at-a-desk.md) | The fee run books its drafts at an accounting desk (kernel 0.12) | accepted |
@@ -16,4 +16,5 @@ points to its successor. New records start from [the template](0000-template.md)
 | [0008](0008-right-in-a-room-of-another-module.md) | The treasurer holds a right in a room of another module | accepted |
 | [0009](0009-setup-page-only-reads.md) | The setup page only reads; views name the icons, types carry the weight | accepted, point 3 amended by 0010 |
 | [0010](0010-types-bring-a-default-view.md) | Types bring a default view with their icon | accepted |
-| [0011](0011-the-task-is-a-part-of-the-fee-run.md) | The task is a part of the fee run, for the treasurer's role | accepted |
+| [0011](0011-the-task-is-a-part-of-the-fee-run.md) | The task is a part of the fee run, for the treasurer's role | accepted, point 3 amended by 0012 |
+| [0012](0012-the-modules-account-ends-the-task.md) | The module's account ends the task of a booked fee run | accepted |
