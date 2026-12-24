@@ -26,3 +26,5 @@ entries without the record of where they came from.
 - The same run is never booked twice. Two runs for the same year remain possible; the treasurer
   watches that.
 - A run set to `booked` by hand stays booked; plan a new one.
+- Limit: the hook looks at the status written under `agathe:FeeRun`. A module that declares a subtype
+  of it could write the status under its own type past the hook; no such type is known.
