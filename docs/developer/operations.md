@@ -7,8 +7,9 @@ the module's account.
 
 ## Fee run
 
-`POST /v1/modules/agathe/ops/run` with `{ "id": "<fee run>", "desk"?: "<desk>" }`, or the button
-"Book fee run" on a fee run, books a planned fee run in one order, at an accounting desk:
+`POST /v1/modules/agathe/ops/run` with `{ "id": "<fee run>", "desk"?: "<desk>" }` books a planned fee run
+in one order, at an accounting desk; with `"portion": true` it books the next part of one, see
+[Large runs](#large-runs). The button "Book fee run" on a fee run books in portions.
 
 - The drafts are created in the room of an accounting desk (`accounting:Desk`, its end `room`), in
   the caller's identity. With `desk`, that desk; without it, the one desk the caller can read.
@@ -60,19 +61,53 @@ the module's account.
   `tasks:Deadline` exists today.
 - What the caller may read of the task does not matter: the module's account reads the run itself.
 
-The answer is `{ "id", "booked", "skipped", "withoutDebtor", "entries" }`: the number
-of entries booked, the number of memberships skipped for a zero fee, the number of
+The answer is `{ "id", "done", "booked", "skipped", "withoutDebtor", "entries" }`: whether the run is
+booked to its end (always `true` without `portion`), and of this call the number of entries booked, the number of memberships skipped for a zero fee, the number of
 entries booked without a debtor link, and the IDs of the entries.
 
-Nothing is written before all memberships are read, and everything is written in one
+Without `portion`, nothing is written before all memberships are read, and everything is written in one
 order. The kernel carries out an order all or nothing, so a run is booked completely or not at
 all; an order is bound by the kernel's limits (see *Limits* in the kernel's API documentation). The order also fails if the run was
 changed after the operation read it.
+
+### Large runs
+
+Module code has 10 seconds per call, enough for a run of roughly 100 to 150 memberships. A larger one is booked in
+portions within one [explicit transaction](https://github.com/i3cm-org/i3cm-base/blob/main/docs/developer/transactions.md)
+of the caller:
+
+1. `POST /v1/transactions` with `{}`; it answers the `id` of the transaction.
+2. `POST /v1/modules/agathe/ops/run?transaction=<id>` with `{ "id": "<fee run>", "portion": true }`, and
+   `desk` where needed, again and again until the answer has `"done": true`. Each call books the next 50
+   memberships; the counts and `entries` are those of the call.
+3. `POST /v1/transactions/<id>/end` with `{}`: only now everything becomes valid, at once, and the checks of
+   `accounting` run. `POST /v1/transactions/<id>/rollback` throws all of it away.
+
+- How far the run is stands in `bookedUpTo` of the fee run, the last membership read. Only the
+  transaction sees it; the last call empties it, sets the status to `booked` and ends the task.
+- `run` holds the fee run before it reads it, with or without `portion`: of two callers at once one books,
+  the other gets `lock.held` or `agathe.already_booked`.
+- The hook `checkRun` runs at the end of every order and transaction that created or changed a fee run and
+  refuses a run whose `bookedUpTo` is set (`agathe.run_incomplete`). So a transaction ended before
+  `done`, or a portion of a larger run booked without a transaction, leaves nothing behind.
+- Each call expects the versions of the fee classes it books: a class changed by others between two calls
+  refuses the end (`version.changed`), so one run books one fee per class.
+- A membership others create while the run is being booked may be left out; the run covers those that
+  existed when it began.
+- Until the transaction ends, others cannot change the fee run (`lock.held`), nor delete the accounts,
+  members and the fiscal year its entries point to. A transaction nobody ends is rolled back at its
+  deadline, after 15 minutes unless `ttl` says otherwise.
+- An error of a call throws the whole transaction away, except the temporary conflicts (`lock.held`,
+  `order.retry`, `tenant.busy`), after which the same call can be made again.
+
+Decision: [0014](../decisions/0014-large-runs-in-an-explicit-transaction.md).
 
 | Error | Status | When |
 |---|---|---|
 | `agathe.missing_id` | 400 | no `id` given |
 | `agathe.not_a_fee_run` | 404 | the object is not a fee run |
+| `agathe.run_incomplete` | 409 | an order or a transaction ends with the run booked only in part |
+| `agathe.not_checkable` | 409 | the module's account cannot read a fee run created or changed, because it lies outside the room `agathe` |
 | `agathe.no_desk` | 422 | no `desk` given and the caller reads no accounting desk; the head of accounting creates one |
 | `agathe.desk_ambiguous` | 422 | no `desk` given and the caller reads several desks; `params.desks` names them (`id`, `name`, at most 10) |
 | `agathe.not_a_desk` | 404 | `desk` is not an accounting desk the caller can read |
@@ -200,6 +235,6 @@ Errors of the module carry `error_id`, `description`, `hint`, `params` and an HT
 
 Once the kernel knows display kinds (`@displayKind`, `@displays`), `agathe:FeeRun` declares that it
 displays `tasks:Task` with the action `run`, so that a fee run in the lists of tasks is booked from
-its row. Kernel 0.12.8 does not know these declarations.
+its row. Kernel 0.13.0 does not know these declarations.
 
 The cancelling of old reminder tasks is to go once no tenant can hold one any more.

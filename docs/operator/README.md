@@ -2,10 +2,10 @@
 
 ## Requirements
 
-- An i3cm instance with kernel 0.12.8 or later (`minKernel` in `i3cm/module.ts`; an older kernel
+- An i3cm instance with kernel 0.13.0 or later (`minKernel` in `i3cm/module.ts`; an older kernel
   refuses to install the package, `module.kernel_too_old`) and the modules `members` (0.3.0 or
   later), `accounting` (0.5.0 or later) and `tasks` (0.7.0-alpha.7 or later) installed; `base` is
-  always there. Kernel 0.12.8 does not check the versions of required modules: install a `tasks`
+  always there. The kernel does not check the versions of required modules: install a `tasks`
   that is recent enough first. `members` 0.3.1 or later and `accounting` 0.5.1 or later are
   recommended: with them the registrar may rebuild the groups, a tax advisor's access to the chart
   of accounts ends with the last mandate, and several departments, fiscal years or desks can be
@@ -120,6 +120,10 @@ write the whole object. The module's account passes either way.
 
 **To 0.5.2:** no data change and no change of rights; a new hook refuses to
 delete booked fee runs or to set them back.
+
+**To 0.6.0:** kernel 0.13.0 or later first. No change of rights; `agathe:FeeRun` gets the attribute
+`bookedUpTo`, empty in every valid state. Programs that book large fee runs switch to
+[portions](../developer/operations.md#large-runs); calls without `portion` work as before.
 
 When a tenant moves to kernel 0.12, the kernel does not carry over assignments of
 `agathe:treasurer`, because it includes `accounting:clerk`; the tenant administrator assigns it

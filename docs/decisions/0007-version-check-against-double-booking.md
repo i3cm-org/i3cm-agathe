@@ -2,6 +2,8 @@
 
 - Status: accepted
 - Date: 2026-11-28
+- Note (2026-12-24): since 0.6.0 `run` also holds the fee run before it reads it
+  ([0014](0014-large-runs-in-an-explicit-transaction.md), point 6).
 
 ## Context
 

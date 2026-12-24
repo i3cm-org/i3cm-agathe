@@ -29,5 +29,10 @@ export class FeeRun {
   @indexed status!: Enum<"planned" | "booked">;
   /** Text of the entries before year and member number, in the club's language; "Membership fee" if empty. */
   bookingText?: string;
+  /**
+   * The last membership read, while a transaction books the run in portions; empty before and
+   * after. Written by the operation `run` only.
+   */
+  bookedUpTo?: string;
   entries!: Ref<JournalEntry, "feeRun">[];
 }

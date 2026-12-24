@@ -26,7 +26,10 @@ agathe-feeClasses--label-active = Aktiv
 agathe-feeClasses--label-revenueAccount = Erlöskonto
 agathe-feeClasses--label-number = Nummer
 
-agathe-feeRuns--label-runAction = Beitragslauf buchen
+agathe-run-action = Beitragslauf buchen
+agathe-run-progress = Wird gebucht … bisher { $count } Buchungssätze
+agathe-run-ending = { $count } Buchungssätze werden gültig …
+agathe-run-done = { $booked } Buchungssätze gebucht, { $skipped } Mitgliedschaften ohne Beitrag, { $withoutDebtor } Buchungssätze ohne Rechnungsdaten.
 
 agathe-unassigned--label-_name = Beitragsklassen ohne Erlöskonto
 agathe-unassigned--label-name = Name

@@ -3,9 +3,9 @@
 //! connection.
 //!
 //! A fee run books the annual fee of every membership active in its year as a draft journal entry
-//! (debit receivables, credit the revenue account of the fee class), all in one order, in the room
-//! of the caller's accounting desk. The schedule `remind` attaches the part type `tasks:Task` to
-//! each planned fee run whose reminder date has come, with the treasurer's role; booking the run,
+//! (debit receivables, credit the revenue account of the fee class), all in one order or in portions
+//! within one explicit transaction of the caller, in the room of the caller's accounting desk. The
+//! schedule `remind` attaches the part type `tasks:Task` to each planned fee run whose reminder date has come, with the treasurer's role; booking the run,
 //! or cancelling it (`cancel`), detaches it again.
 
 use serde_json::{Map, Value, json};
@@ -26,6 +26,10 @@ pub const DEADLINE: &str = "tasks:Deadline";
 
 /// The responsible role of a due fee run: the profile name of the treasurer.
 pub const ROLE: &str = "agathe:treasurer";
+
+/// Most memberships one call of `run` books when it books a run in portions.
+/// Well below what one call manages within the kernel's 10 seconds.
+pub const PORTION: usize = 50;
 
 /// `origin` of the separate reminder tasks that versions before 0.5.0 created; `remind` cancels
 /// those still open.
@@ -166,7 +170,8 @@ fn is_zero(money: &Value) -> bool {
         .all(|c| c == '0' || c == '.')
 }
 
-fn fee_of(host: &dyn Host, class: &str) -> Result<Fee, String> {
+/// The fee class and the version it was read in.
+fn fee_of(host: &dyn Host, class: &str) -> Result<(Fee, Value), String> {
     let view = host.get(class)?;
     let f = part(&view, FEE_CLASS)
         .ok_or_else(|| internal("a membership points to an object that is not a fee class"))?;
@@ -185,11 +190,33 @@ fn fee_of(host: &dyn Host, class: &str) -> Result<Fee, String> {
         .cloned()
         .ok_or_else(|| internal("a fee class has no annual fee"))?;
     let zero = is_zero(&amount);
-    Ok(Fee {
+    let fee = Fee {
         amount,
         revenue,
         zero,
-    })
+    };
+    Ok((fee, view["_version"].clone()))
+}
+
+/// The next memberships of a run booked in portions, after the last one booked, and where the next
+/// portion goes on (`None` after the last one).
+fn portion(
+    host: &dyn Host,
+    filter: &str,
+    after: Option<&str>,
+) -> Result<(Vec<String>, Option<String>), String> {
+    let mut q = json!({ "where": filter, "limit": PORTION });
+    if let Some(after) = after {
+        q["after"] = json!(after);
+    }
+    let page = host.query(MEMBERSHIP, &q)?;
+    let ids = page["items"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|item| item["id"].as_str().map(String::from))
+        .collect();
+    Ok((ids, page["next"].as_str().map(String::from)))
 }
 
 /// Most desks `agathe.desk_ambiguous` names.
@@ -260,9 +287,19 @@ fn desk_room(host: &dyn Host, params: &Value) -> Result<String, String> {
     })
 }
 
-/// Operation `run` (`{"id", "desk"?}` of a fee run): books the run in one order, as drafts in the
+/// Operation `run` (`{"id", "desk"?, "portion"?}` of a fee run): books the run as drafts in the
 /// room of an accounting desk (see `desk_room`), in the caller's identity. A task attached by
 /// `remind` ends with the booking: the module's account detaches it in the same order.
+///
+/// Without `portion` the whole run is one order. With `portion: true` a call books the next
+/// `PORTION` memberships; the caller opens an explicit transaction, calls the operation in it until
+/// `done`, and ends it. How far the run is stands in its `bookedUpTo` (the kernel's `next`), which only the transaction
+/// sees: `check_run` refuses to make a run valid that is not booked to its end. Each portion expects
+/// the versions of the fee classes it books, checked at the end of the transaction where the first
+/// one given counts: a class changed between two portions refuses the end.
+///
+/// The run is held first and read after that: of two callers at once the second one waits, or is
+/// refused, and then finds the run booked.
 pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
     let Some(id) = param(params, "id") else {
         return Err(error(
@@ -273,16 +310,22 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
             json!({}),
         ));
     };
-    let view = host.get(id)?;
-    let Some(r) = part(&view, RUN) else {
-        return Err(error(
+    let not_a_run = || {
+        error(
             "agathe.not_a_fee_run",
             404,
             "the object is not a fee run",
             "Pass the ID of an agathe:FeeRun.",
             json!({ "id": id }),
-        ));
+        )
     };
+    if !carries(&host.get(id)?, RUN) {
+        return Err(not_a_run());
+    }
+    // held before it is read: who waited for another caller's booking then sees it
+    host.order(&json!([{ "op": "hold", "id": id }]))?;
+    let view = host.get(id)?;
+    let r = part(&view, RUN).ok_or_else(not_a_run)?;
     if r.get("status").and_then(Value::as_str) != Some("planned") {
         return Err(error(
             "agathe.already_booked",
@@ -326,7 +369,15 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
 
     let filter =
         format!("entryDate <= '{year}-12-31' and (exitDate.empty() or exitDate >= '{year}-01-01')");
-    let memberships = query_ids(host, MEMBERSHIP, &filter, usize::MAX)?;
+    let booked_up_to = r.get("bookedUpTo").and_then(Value::as_str);
+    // a run begun in portions goes on in portions, whatever the call says
+    let in_portions = params["portion"] == true || booked_up_to.is_some();
+    let (memberships, next) = if in_portions {
+        portion(host, &filter, booked_up_to)?
+    } else {
+        (query_ids(host, MEMBERSHIP, &filter, usize::MAX)?, None)
+    };
+    let mut expect = json!({ id: view["_version"] });
 
     let mut fees: HashMap<String, Fee> = HashMap::new();
     let mut ops = vec![];
@@ -341,7 +392,11 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
         let fee = match fees.get(&class) {
             Some(f) => f.clone(),
             None => {
-                let f = fee_of(host, &class)?;
+                let (f, version) = fee_of(host, &class)?;
+                // every portion books the same fee: a class changed meanwhile refuses the end
+                if in_portions {
+                    expect[class.as_str()] = version;
+                }
                 fees.insert(class.clone(), f.clone());
                 f
             }
@@ -383,14 +438,22 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
         );
         booked += 1;
     }
-    ops.push(json!({ "op": "update", "id": id, "types": { RUN: { "status": "booked" } } }));
-    let created = host.order(&json!({ "ops": ops, "expectVersions": { id: view["_version"] } }))?;
-    end_task(host, id, None)?;
+    let done = next.is_none();
+    let state = match &next {
+        Some(next) => json!({ "bookedUpTo": next }),
+        None if booked_up_to.is_some() => json!({ "status": "booked", "bookedUpTo": null }),
+        None => json!({ "status": "booked" }),
+    };
+    ops.push(json!({ "op": "update", "id": id, "types": { RUN: state } }));
+    let created = host.order(&json!({ "ops": ops, "expectVersions": expect }))?;
+    if done {
+        end_task(host, id, None)?;
+    }
     let entries: Vec<Value> = (0..memberships.len())
         .filter_map(|i| created.get(format!("e{i}")).cloned())
         .collect();
     Ok(
-        json!({ "id": id, "booked": booked, "skipped": skipped, "withoutDebtor": without_debtor, "entries": entries }),
+        json!({ "id": id, "done": done, "booked": booked, "skipped": skipped, "withoutDebtor": without_debtor, "entries": entries }),
     )
 }
 
@@ -439,20 +502,35 @@ pub fn cancel(host: &dyn Host, params: &Value) -> Result<Value, String> {
     Ok(json!({ "id": id, "cancelled": true, "taskEnded": ended }))
 }
 
+fn hook_only(params: &Value, op: &str) -> Result<(), String> {
+    if param(params, "phase").is_some() {
+        return Ok(());
+    }
+    Err(error(
+        "agathe.hook_only",
+        400,
+        "this operation runs only as a hook of the module",
+        "Use the module's operations instead.",
+        json!({ "op": op }),
+    ))
+}
+
+fn not_checkable(id: &str) -> String {
+    error(
+        "agathe.not_checkable",
+        409,
+        "the module cannot read the fee run to check whether it is booked",
+        "Place the run in the room of the module, then try again.",
+        json!({ "id": id }),
+    )
+}
+
 /// Hook `before` on `delete` (also `detach`) and `update` of a fee run, reading as the module's
 /// account: a booked run is the record of its booking, so it is not deleted and its status does not
 /// change any more. A run the account cannot read is not let through. A caller who cannot read the
 /// run gets the kernel's error, not the reason.
 pub fn guard_run(host: &dyn Host, params: &Value) -> Result<Value, String> {
-    if param(params, "phase").is_none() {
-        return Err(error(
-            "agathe.hook_only",
-            400,
-            "this operation runs only as a hook of the module",
-            "Use the module's operations instead.",
-            json!({ "op": "guardRun" }),
-        ));
-    }
+    hook_only(params, "guardRun")?;
     let Some(id) = param(params, "id") else {
         return Ok(json!({}));
     };
@@ -464,13 +542,7 @@ pub fn guard_run(host: &dyn Host, params: &Value) -> Result<Value, String> {
     }
     let Ok(view) = host.carrier()?.get(id) else {
         host.get(id)?;
-        return Err(error(
-            "agathe.not_checkable",
-            409,
-            "the module cannot read the fee run to check whether it is booked",
-            "Place the run in the room of the module, then try again.",
-            json!({ "id": id }),
-        ));
+        return Err(not_checkable(id));
     };
     let status = part(&view, RUN).and_then(|r| r.get("status"));
     if status.and_then(Value::as_str) != Some("booked") {
@@ -484,6 +556,31 @@ pub fn guard_run(host: &dyn Host, params: &Value) -> Result<Value, String> {
         "Correct the booking in accounting: delete drafts, reverse finalized entries. The run stays as its record.",
         json!({ "id": id }),
     ))
+}
+
+/// Transaction hook on fee runs (`create`, `attach`, `update`), once at the end of an order or of an
+/// explicit transaction: a run booked in portions becomes valid only when all of it is booked, that
+/// is, with `bookedUpTo` empty again. It reads as the module's account; a run that account cannot
+/// read is refused.
+pub fn check_run(host: &dyn Host, params: &Value) -> Result<Value, String> {
+    hook_only(params, "checkRun")?;
+    let carrier = host.carrier()?;
+    for c in params["changed"].as_array().into_iter().flatten() {
+        let (Some(id), false) = (c["id"].as_str(), c["deleted"] == true) else {
+            continue;
+        };
+        let view = carrier.get(id).map_err(|_| not_checkable(id))?;
+        if part(&view, RUN).is_some_and(|r| r.get("bookedUpTo").is_some_and(|b| !b.is_null())) {
+            return Err(error(
+                "agathe.run_incomplete",
+                409,
+                "the fee run is booked only in part",
+                "Call run in the same transaction until it answers done, then end the transaction.",
+                json!({ "id": id }),
+            ));
+        }
+    }
+    Ok(json!({}))
 }
 
 /// Ends the task of a fee run that is booked or cancelled, as the module's account and in the same

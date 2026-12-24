@@ -34,8 +34,9 @@ agathe:FeeRun ──receivablesAccount──────────────
   activated. Neither `members` nor `accounting` knows about the other
   ([decision 0001](decisions/0001-link-lives-in-the-customizing-module.md)).
 - A fee run reads the memberships of a year through `members` and books them as draft entries of
-  `accounting`, in one order, in the caller's identity
-  ([decision 0002](decisions/0002-fee-run-books-drafts-in-one-order.md)). From there `accounting`'s
+  `accounting`, in the caller's identity, completely or not at all: in one order, or in portions within
+  one explicit transaction ([decision 0002](decisions/0002-fee-run-books-drafts-in-one-order.md),
+  [decision 0014](decisions/0014-large-runs-in-an-explicit-transaction.md)). From there `accounting`'s
   rules apply: finalizing, balance checks, open items, invoice data.
 - A daily schedule, as the module's own account, attaches `tasks:Task` to each planned fee run whose
   reminder date has come, with the treasurer's role; booking the run detaches it, as the module's
@@ -100,10 +101,10 @@ so freezing an entry does not touch it.
 
 ## Planned
 
-Releases are for kernel 0.12 only: the state for kernel 0.11 stays at the existing tags.
+Releases from 0.6.0 on are for kernel 0.13; the states for earlier kernels stay at the existing tags.
 
 **Planned:** classes for the states once the colour scheme names them; `@displays(tasks:Task)` with
-the action `run` on `agathe:FeeRun` once the kernel knows display kinds (kernel 0.12.8 does not).
+the action `run` on `agathe:FeeRun` once the kernel knows display kinds (kernel 0.13.0 does not).
 
 **Planned:** the module's own signature: the package signature stays, and the author keeps a signed list in
 addition (see [operator/README.md](operator/README.md#signing-and-trust)).

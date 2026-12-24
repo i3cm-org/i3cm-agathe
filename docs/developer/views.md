@@ -9,7 +9,10 @@ Source: `i3cm/aspects/agathe.ts` and `i3cm/ui/agathe.html`.
 | `unassigned` ("Fee classes without revenue account") | fee classes matching `@unassigned`; a fee run stops on those used by a membership active in its year |
 
 UI snippet (`i3cm/ui/agathe.html`): a fee run in `feeRuns` shows status, posting date
-and number of entries, and the button "Book fee run", which runs `run` for that fee run.
+and number of entries, and, unless the run is booked, the button "Book fee run" (`<agathe-run>` in
+`i3cm/ui/agathe.ts`). It opens a transaction, runs `run` in portions, showing how many entries are
+booked so far, and ends the transaction; on an error, or when the browser leaves the page, it rolls it back
+([operations.md](operations.md#large-runs)).
 
 Texts are available in English and German.
 
@@ -63,7 +66,7 @@ classes for states once the kernel's colour scheme names them (it names none yet
 `planned` as in progress and `booked` as done, a fee class without a revenue account as a warning.
 
 Pages, default views, icons, icon weights and the colour start number need kernel 0.12.6 or later;
-the module as a whole needs kernel 0.12.8 (`minKernel` in `i3cm/module.ts`).
+the module as a whole needs kernel 0.13.0 (`minKernel` in `i3cm/module.ts`).
 
 ## The task of a fee run
 
@@ -73,5 +76,5 @@ the task part: holders of `agathe:treasurer`, and holders of `tasks:reader` or `
 rights act from the root room; the views by date show it by its `dueDate`. The module's own views
 show the fee run as before. **Planned:** once the kernel knows display kinds (`@displayKind`,
 `@displays`), `agathe:FeeRun` declares that it displays `tasks:Task` with the action `run` ("Book
-fee run"), so that the row of a fee run in the lists of tasks books it; kernel 0.12.8 does not know
+fee run"), so that the row of a fee run in the lists of tasks books it; kernel 0.13.0 does not know
 these declarations yet.

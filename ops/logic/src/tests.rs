@@ -20,6 +20,10 @@ struct Fake {
     results: HashMap<String, Vec<String>>,
     queries: RefCell<Vec<(String, String)>>,
     orders: RefCell<Vec<Value>>,
+    /// Objects held before anything is written, not counted in `orders`.
+    held: RefCell<Vec<String>>,
+    /// A run another caller's order books while the hold waits for it.
+    booked_meanwhile: Option<&'static str>,
     /// Per call of `order`, who made it: `caller` or `system`.
     by: RefCell<Vec<&'static str>>,
     /// Objects `may` answers `false` for.
@@ -71,6 +75,23 @@ impl Host for Fake {
             filter["where"].as_str().unwrap_or_default().to_string(),
         ));
         let ids = self.results.get(t).cloned().unwrap_or_default();
+        // memberships are paged by id with the limit asked for, as the kernel does
+        if t == MEMBERSHIP {
+            let after = filter["after"].as_str().unwrap_or_default();
+            let mut rest: Vec<String> = ids.into_iter().filter(|id| id.as_str() > after).collect();
+            let limit = filter["limit"].as_u64().unwrap_or(100) as usize;
+            // a full page names where to go on, also when nothing follows
+            let more = rest.len() >= limit;
+            rest.truncate(limit);
+            let next = if more {
+                json!(rest.last())
+            } else {
+                Value::Null
+            };
+            return Ok(
+                json!({ "items": rest.iter().map(|id| json!({ "id": id })).collect::<Vec<_>>(), "next": next }),
+            );
+        }
         // two pages to exercise paging
         let (page, next) = match filter["after"].as_str() {
             None if ids.len() > 1 => (vec![ids[0].clone()], json!(ids[0])),
@@ -111,6 +132,17 @@ impl Fake {
         Ok(v)
     }
     fn order_as(&self, who: &'static str, ops: &Value) -> Result<Value, String> {
+        if ops[0]["op"] == "hold" {
+            let id = ops[0]["id"].as_str().unwrap();
+            self.held.borrow_mut().push(id.into());
+            if self.booked_meanwhile == Some(id) {
+                let mut objects = self.objects.borrow_mut();
+                let run = objects.get_mut(id).unwrap();
+                run["parts"][0]["attributes"]["status"] = json!("booked");
+                run["_version"] = json!(9);
+            }
+            return Ok(json!({}));
+        }
         self.orders.borrow_mut().push(ops.clone());
         self.by.borrow_mut().push(who);
         let mut state = self.objects.borrow().clone();
@@ -427,6 +459,127 @@ fn zero_fees_are_recognized() {
     assert!(is_zero(&json!({ "amount": "-0" })));
     assert!(!is_zero(&json!({ "amount": "0.01" })));
     assert!(!is_zero(&json!({ "amount": "10" })));
+}
+
+// --- run in portions
+
+/// A club with `n` paying memberships.
+fn big_club(n: usize) -> Fake {
+    let mut f = club("planned");
+    let template = f.objects.borrow()["m1"].clone();
+    let ids: Vec<String> = (0..n).map(|i| format!("b{i:04}")).collect();
+    for id in &ids {
+        f.objects.get_mut().insert(id.clone(), template.clone());
+    }
+    f.results.insert(MEMBERSHIP.into(), ids);
+    f
+}
+
+fn check(f: &Fake) -> Result<Value, String> {
+    let changed = json!([{ "id": "run", "kinds": ["update"], "deleted": false }]);
+    check_run(f, &json!({ "phase": "transaction", "changed": changed }))
+}
+
+#[test]
+fn a_run_in_portions_books_every_membership_once_and_is_booked_last() {
+    // the last portion is a part of one, or empty after a full one
+    for rest in [5, 0] {
+        let mut f = big_club(2 * PORTION + rest);
+        with_task(&mut f, "run");
+        let call = json!({ "id": "run", "portion": true });
+        for _ in 0..2 {
+            let out = run(&f, &call).unwrap();
+            assert_eq!(
+                (&out["done"], &out["booked"]),
+                (&json!(false), &json!(PORTION))
+            );
+            let view = f.get("run").unwrap();
+            assert_eq!(part(&view, RUN).unwrap()["status"], "planned");
+            assert!(carries(&view, TASK), "the task ends with the last portion");
+            assert_eq!(error_id(&check(&f).unwrap_err()), "agathe.run_incomplete");
+        }
+        // the last call: the run is begun, so it goes on in portions without the parameter
+        let out = run(&f, &json!({ "id": "run" })).unwrap();
+        assert_eq!((&out["done"], &out["booked"]), (&json!(true), &json!(rest)));
+        let view = f.get("run").unwrap();
+        assert_eq!(part(&view, RUN).unwrap()["status"], "booked");
+        assert!(part(&view, RUN).unwrap()["bookedUpTo"].is_null());
+        assert!(!carries(&view, TASK));
+        check(&f).unwrap();
+        // what each call expects; the first version given for an object counts, at the end
+        for (i, order) in f.orders.borrow().iter().take(2).enumerate() {
+            assert_eq!(order["expectVersions"]["adult"], 3);
+            assert!(i > 0 || order["expectVersions"]["run"] == 3);
+        }
+        // one entry per membership over all calls
+        let entries: usize = f
+            .orders
+            .borrow()
+            .iter()
+            .flat_map(ops_of)
+            .filter(|o| o["reference"] == "agathe:FeeRun.entries")
+            .count();
+        assert_eq!(entries, 2 * PORTION + rest);
+        assert_eq!(
+            error_id(&run(&f, &call).unwrap_err()),
+            "agathe.already_booked"
+        );
+    }
+}
+
+#[test]
+fn a_run_booked_by_another_caller_meanwhile_is_not_booked_again() {
+    for call in [
+        json!({ "id": "run" }),
+        json!({ "id": "run", "portion": true }),
+    ] {
+        let mut f = club("planned");
+        f.booked_meanwhile = Some("run");
+        assert_eq!(
+            error_id(&run(&f, &call).unwrap_err()),
+            "agathe.already_booked"
+        );
+        assert_eq!(*f.held.borrow(), ["run"]);
+        assert!(f.orders.borrow().is_empty());
+    }
+}
+
+#[test]
+fn without_portion_a_large_run_is_one_order() {
+    let f = big_club(PORTION + 1);
+    let out = run(&f, &json!({ "id": "run" })).unwrap();
+    assert_eq!(
+        (&out["done"], &out["booked"]),
+        (&json!(true), &json!(PORTION + 1))
+    );
+    assert_eq!(f.orders.borrow().len(), 1);
+}
+
+#[test]
+fn a_run_in_portions_without_memberships_is_booked() {
+    let mut f = club("planned");
+    f.results.remove(MEMBERSHIP);
+    let out = run(&f, &json!({ "id": "run", "portion": true })).unwrap();
+    assert_eq!((&out["done"], &out["booked"]), (&json!(true), &json!(0)));
+    assert_eq!(
+        part(&f.get("run").unwrap(), RUN).unwrap()["status"],
+        "booked"
+    );
+}
+
+#[test]
+fn check_run_leaves_out_deleted_runs_and_refuses_unreadable_ones() {
+    let f = Fake::default();
+    let of = |deleted: bool| json!({ "phase": "transaction", "changed": [{ "id": "x", "kinds": ["update"], "deleted": deleted }] });
+    check_run(&f, &of(true)).unwrap();
+    assert_eq!(
+        error_id(&check_run(&f, &of(false)).unwrap_err()),
+        "agathe.not_checkable"
+    );
+    assert_eq!(
+        error_id(&check_run(&f, &json!({ "id": "x" })).unwrap_err()),
+        "agathe.hook_only"
+    );
 }
 
 // --- remind

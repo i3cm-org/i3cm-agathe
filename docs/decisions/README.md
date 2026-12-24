@@ -7,7 +7,7 @@ points to its successor. New records start from [the template](0000-template.md)
 | Record | Decision | Status |
 |---|---|---|
 | [0001](0001-link-lives-in-the-customizing-module.md) | The link from fee class to revenue account lives in the customizing module | accepted |
-| [0002](0002-fee-run-books-drafts-in-one-order.md) | A fee run books drafts, in one order, in the caller's identity | accepted; see the note on 0012 |
+| [0002](0002-fee-run-books-drafts-in-one-order.md) | A fee run books drafts, in one order, in the caller's identity | accepted; point 1 amended by 0014, see the note on 0012 |
 | [0003](0003-reminders-as-tasks.md) | Reminders are tasks, created by a daily schedule | superseded by 0011 |
 | [0004](0004-signed-with-its-own-key.md) | The module is signed with a key of its own | accepted |
 | [0005](0005-fee-run-books-at-a-desk.md) | The fee run books its drafts at an accounting desk (kernel 0.12) | accepted |
@@ -19,3 +19,4 @@ points to its successor. New records start from [the template](0000-template.md)
 | [0011](0011-the-task-is-a-part-of-the-fee-run.md) | The task is a part of the fee run, for the treasurer's role | accepted, point 3 amended by 0012 |
 | [0012](0012-the-modules-account-ends-the-task.md) | The module's account ends the task of a booked fee run | accepted |
 | [0013](0013-a-booked-run-stays.md) | A booked fee run stays | accepted |
+| [0014](0014-large-runs-in-an-explicit-transaction.md) | A large fee run is booked in portions, in one explicit transaction of the caller | accepted |

@@ -26,7 +26,10 @@ agathe-feeClasses--label-active = Active
 agathe-feeClasses--label-revenueAccount = Revenue account
 agathe-feeClasses--label-number = Number
 
-agathe-feeRuns--label-runAction = Book fee run
+agathe-run-action = Book fee run
+agathe-run-progress = Booking … { $count } entries so far
+agathe-run-ending = Making { $count } entries valid …
+agathe-run-done = { $booked } entries booked, { $skipped } memberships without a fee, { $withoutDebtor } entries without billing data.
 
 agathe-unassigned--label-_name = Fee classes without revenue account
 agathe-unassigned--label-name = Name
