@@ -18,3 +18,4 @@ points to its successor. New records start from [the template](0000-template.md)
 | [0010](0010-types-bring-a-default-view.md) | Types bring a default view with their icon | accepted |
 | [0011](0011-the-task-is-a-part-of-the-fee-run.md) | The task is a part of the fee run, for the treasurer's role | accepted, point 3 amended by 0012 |
 | [0012](0012-the-modules-account-ends-the-task.md) | The module's account ends the task of a booked fee run | accepted |
+| [0013](0013-a-booked-run-stays.md) | A booked fee run stays | accepted |

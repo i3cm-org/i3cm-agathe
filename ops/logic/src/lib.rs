@@ -439,6 +439,53 @@ pub fn cancel(host: &dyn Host, params: &Value) -> Result<Value, String> {
     Ok(json!({ "id": id, "cancelled": true, "taskEnded": ended }))
 }
 
+/// Hook `before` on `delete` (also `detach`) and `update` of a fee run, reading as the module's
+/// account: a booked run is the record of its booking, so it is not deleted and its status does not
+/// change any more. A run the account cannot read is not let through. A caller who cannot read the
+/// run gets the kernel's error, not the reason.
+pub fn guard_run(host: &dyn Host, params: &Value) -> Result<Value, String> {
+    if param(params, "phase").is_none() {
+        return Err(error(
+            "agathe.hook_only",
+            400,
+            "this operation runs only as a hook of the module",
+            "Use the module's operations instead.",
+            json!({ "op": "guardRun" }),
+        ));
+    }
+    let Some(id) = param(params, "id") else {
+        return Ok(json!({}));
+    };
+    if param(params, "on") == Some("update") {
+        let status = params["op"]["types"][RUN].get("status");
+        if status.is_none_or(|s| s == "booked") {
+            return Ok(json!({}));
+        }
+    }
+    let Ok(view) = host.carrier()?.get(id) else {
+        host.get(id)?;
+        return Err(error(
+            "agathe.not_checkable",
+            409,
+            "the module cannot read the fee run to check whether it is booked",
+            "Place the run in the room of the module, then try again.",
+            json!({ "id": id }),
+        ));
+    };
+    let status = part(&view, RUN).and_then(|r| r.get("status"));
+    if status.and_then(Value::as_str) != Some("booked") {
+        return Ok(json!({}));
+    }
+    host.get(id)?;
+    Err(error(
+        "agathe.booked_run_stays",
+        409,
+        "the fee run is booked: it is not deleted and its status does not change",
+        "Correct the booking in accounting: delete drafts, reverse finalized entries. The run stays as its record.",
+        json!({ "id": id }),
+    ))
+}
+
 /// Ends the task of a fee run that is booked or cancelled, as the module's account and in the same
 /// open order as the caller's writes: a failed call aborts the whole order, also what the caller
 /// wrote. It always goes through the module's account, and that account reads the run itself: the

@@ -41,6 +41,8 @@ agathe:FeeRun ──receivablesAccount──────────────
   reminder date has come, with the treasurer's role; booking the run detaches it, as the module's
   account in the same order ([decision 0011](decisions/0011-the-task-is-a-part-of-the-fee-run.md),
   [decision 0012](decisions/0012-the-modules-account-ends-the-task.md)).
+- A hook keeps a booked fee run from being deleted or set back to planned
+  ([decision 0013](decisions/0013-a-booked-run-stays.md)).
 
 ## Rooms
 
