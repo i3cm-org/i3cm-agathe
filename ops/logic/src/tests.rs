@@ -942,3 +942,36 @@ fn the_fake_refuses_deleting_a_run_with_its_task_without_delete_on_every_type() 
         .unwrap_err();
     assert_eq!(error_id(&e), "rights.denied");
 }
+
+fn delete_hook(f: &Fake) -> Result<Value, String> {
+    guard_run(
+        f,
+        &json!({ "phase": "before", "on": "delete", "type": RUN, "id": "run", "op": { "op": "delete", "id": "run" } }),
+    )
+}
+
+#[test]
+fn a_booked_run_is_not_deleted_whatever_the_caller_reads() {
+    let mut f = club("booked");
+    assert_eq!(
+        error_id(&delete_hook(&f).unwrap_err()),
+        "agathe.booked_run_stays"
+    );
+    f.unreadable.push(RUN);
+    assert_eq!(
+        error_id(&delete_hook(&f).unwrap_err()),
+        "agathe.booked_run_stays"
+    );
+    assert!(f.orders.borrow().is_empty());
+}
+
+#[test]
+fn a_planned_run_is_deleted() {
+    delete_hook(&club("planned")).unwrap();
+}
+
+#[test]
+fn guard_run_refuses_a_direct_call() {
+    let e = guard_run(&club("planned"), &json!({ "id": "run" })).unwrap_err();
+    assert_eq!(error_id(&e), "agathe.hook_only");
+}

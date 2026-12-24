@@ -1,7 +1,7 @@
-import type { ProfileDef, FilterDef, OperationDef, ScheduleDef, CarrierDef, PageDef } from "@i3cm/lib";
+import type { ProfileDef, FilterDef, OperationDef, HookDef, ScheduleDef, CarrierDef, PageDef } from "@i3cm/lib";
 
 /** Customizing module of the association "Agathe": links membership fees to accounting. */
-export const module = { name: "agathe", requires: ["base", "members", "accounting", "tasks"], version: "0.5.1", minKernel: "0.12.8" };
+export const module = { name: "agathe", requires: ["base", "members", "accounting", "tasks"], version: "0.5.2", minKernel: "0.12.8" };
 /**
  * First colour of the module on the colour circle of the tenant's colour scheme; the scheme counts
  * on from there and starts again at 0 after its last number.
@@ -39,12 +39,17 @@ export const carriers: CarrierDef[] = [ { name: "system", profiles: ["system"] }
  * `run` books a fee run at an accounting desk in the caller's identity and ends its task as the
  * module's account, in the same order; `cancel` likewise ends the task of a planned fee run and
  * deletes the run in the caller's identity; `remind` attaches `tasks:Task` with the role
- * `agathe:treasurer` to each planned fee run whose reminder date has come.
+ * `agathe:treasurer` to each planned fee run whose reminder date has come. `guardRun` keeps booked
+ * fee runs from being deleted.
  */
 export const operations: OperationDef[] = [
   { name: "run", impersonates: ["system"] },
   { name: "cancel", impersonates: ["system"] },
   { name: "remind" },
+  { name: "guardRun", impersonates: ["system"], hookOnly: true },
+];
+export const hooks: HookDef[] = [
+  { type: "agathe:FeeRun", on: "delete", phase: "before", op: "guardRun" },
 ];
 export const schedules: ScheduleDef[] = [ { op: "remind", rrule: "FREQ=DAILY" } ];
 export const filters: Record<string, FilterDef> = {

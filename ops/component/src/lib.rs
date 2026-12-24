@@ -58,6 +58,7 @@ impl Guest for Agathe {
             "run" => agathe_logic::run(&host, &params),
             "cancel" => agathe_logic::cancel(&host, &params),
             "remind" => agathe_logic::remind(&host),
+            "guardRun" => agathe_logic::guard_run(&host, &params),
             other => Err(agathe_logic::error(
                 "agathe.unknown_operation",
                 404,

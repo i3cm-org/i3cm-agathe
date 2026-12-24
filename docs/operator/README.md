@@ -118,6 +118,8 @@ module's account (`impersonates: ["system"]`), as does the new operation `cancel
 module's object (0.7.0-alpha.12, not released yet): to that module's account and to whoever may
 write the whole object. The module's account passes either way.
 
+**To 0.5.2:** no data change and no change of rights; a new hook refuses to delete booked fee runs.
+
 When a tenant moves to kernel 0.12, the kernel does not carry over assignments of
 `agathe:treasurer`, because it includes `accounting:clerk`; the tenant administrator assigns it
 again ([../tenant-admin/README.md](../tenant-admin/README.md#moving-a-tenant-to-kernel-012)). The

@@ -439,6 +439,36 @@ pub fn cancel(host: &dyn Host, params: &Value) -> Result<Value, String> {
     Ok(json!({ "id": id, "cancelled": true, "taskEnded": ended }))
 }
 
+/// Hook `before` on `delete` of a fee run (also `detach` of its type), reading as the module's
+/// account: a booked run stays, else its year could be planned and booked a second time. A run the
+/// account cannot read is not let through.
+pub fn guard_run(host: &dyn Host, params: &Value) -> Result<Value, String> {
+    if param(params, "phase").is_none() {
+        return Err(error(
+            "agathe.hook_only",
+            400,
+            "this operation runs only as a hook of the module",
+            "Use the module's operations instead.",
+            json!({ "op": "guardRun" }),
+        ));
+    }
+    let Some(id) = param(params, "id") else {
+        return Ok(json!({}));
+    };
+    let view = host.carrier()?.get(id)?;
+    let status = part(&view, RUN).and_then(|r| r.get("status"));
+    if status.and_then(Value::as_str) == Some("booked") {
+        return Err(error(
+            "agathe.booked_run_stays",
+            409,
+            "the fee run is booked and is not deleted",
+            "Delete its drafts or reverse its finalized entries in accounting; the run stays as the record of the booking.",
+            json!({ "id": id }),
+        ));
+    }
+    Ok(json!({}))
+}
+
 /// Ends the task of a fee run that is booked or cancelled, as the module's account and in the same
 /// open order as the caller's writes: a failed call aborts the whole order, also what the caller
 /// wrote. It always goes through the module's account, and that account reads the run itself: the

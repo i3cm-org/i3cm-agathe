@@ -94,6 +94,12 @@ icon weight orders an object's icons, highest first: 50 for `agathe:FeeRun`, 10 
 on the scheme's circle is 19 (`color.start`). Marking the states of fee runs and fee classes without
 a revenue account waits for classes for states: the kernel's colour scheme names none yet.
 
+## Changes in 0.5.2
+
+A booked fee run can no longer be deleted (`agathe.booked_run_stays`, 409), also not with a plain
+delete: its year could otherwise be planned and booked a second time. Planned runs are cancelled or
+deleted as before. Nothing to do at the upgrade, no data change and no change of rights.
+
 ## Changes in 0.5.1
 
 - **The module's account ends the task.** `run` still books in the caller's identity, and then, in

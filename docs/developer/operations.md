@@ -122,6 +122,14 @@ The answer is `{ "id", "cancelled": true, "taskEnded" }`.
 | `agathe.not_a_fee_run` | 404 | the object is not a fee run |
 | `agathe.already_booked` | 409 | the run is not `planned` |
 
+### Booked runs stay
+
+The hook `guardRun` runs before a fee run is deleted in any way (or its type detached), for every
+identity, administrators included. It reads the run as the module's account and refuses a booked one
+with `agathe.booked_run_stays` (409, `params.id`): the run is the record of the booking, and without
+it the year could be booked again. The run's drafts are still deleted in `accounting`, its finalized
+entries reversed there.
+
 ## Reminder
 
 The schedule `remind` runs daily (`FREQ=DAILY`) as the module's account. It looks at the fee runs
