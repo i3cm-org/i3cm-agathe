@@ -970,6 +970,40 @@ fn a_planned_run_is_deleted() {
     delete_hook(&club("planned")).unwrap();
 }
 
+fn update_hook(f: &Fake, values: Value) -> Result<Value, String> {
+    guard_run(
+        f,
+        &json!({ "phase": "before", "on": "update", "type": RUN, "id": "run",
+            "op": { "op": "update", "id": "run", "types": { RUN: values } } }),
+    )
+}
+
+#[test]
+fn a_booked_run_is_not_set_back() {
+    let f = club("booked");
+    for status in [json!("planned"), Value::Null] {
+        assert_eq!(
+            error_id(&update_hook(&f, json!({ "status": status })).unwrap_err()),
+            "agathe.booked_run_stays"
+        );
+    }
+    update_hook(&f, json!({ "bookingText": "Fee" })).unwrap();
+    update_hook(&f, json!({ "status": "booked" })).unwrap();
+}
+
+#[test]
+fn a_planned_run_is_changed_and_booked() {
+    let f = club("planned");
+    update_hook(&f, json!({ "status": "planned", "year": 2027 })).unwrap();
+    update_hook(&f, json!({ "status": "booked" })).unwrap();
+}
+
+#[test]
+fn a_run_nobody_reads_is_not_let_through() {
+    let f = Fake::default();
+    assert_eq!(error_id(&delete_hook(&f).unwrap_err()), "object.not_found");
+}
+
 #[test]
 fn guard_run_refuses_a_direct_call() {
     let e = guard_run(&club("planned"), &json!({ "id": "run" })).unwrap_err();

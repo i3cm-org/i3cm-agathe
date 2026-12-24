@@ -96,9 +96,11 @@ a revenue account waits for classes for states: the kernel's colour scheme names
 
 ## Changes in 0.5.2
 
-A booked fee run can no longer be deleted (`agathe.booked_run_stays`, 409), also not with a plain
-delete: its year could otherwise be planned and booked a second time. Planned runs are cancelled or
-deleted as before. Nothing to do at the upgrade, no data change and no change of rights.
+A booked fee run stays as the record of its booking: it can no longer be deleted, also not with a
+plain delete, and its status can no longer be set back (`agathe.booked_run_stays`, 409), so the same
+run is never booked twice. Planned runs are changed, cancelled and deleted as before. The module
+still does not check whether another run exists for the same year ([decision
+0013](docs/decisions/0013-a-booked-run-stays.md)). Nothing to do at the upgrade, no data change and no change of rights.
 
 ## Changes in 0.5.1
 

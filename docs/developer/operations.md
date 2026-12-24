@@ -124,11 +124,18 @@ The answer is `{ "id", "cancelled": true, "taskEnded" }`.
 
 ### Booked runs stay
 
-The hook `guardRun` runs before a fee run is deleted in any way (or its type detached), for every
-identity, administrators included. It reads the run as the module's account and refuses a booked one
-with `agathe.booked_run_stays` (409, `params.id`): the run is the record of the booking, and without
-it the year could be booked again. The run's drafts are still deleted in `accounting`, its finalized
-entries reversed there.
+The hook `guardRun` runs before a fee run is deleted (or its type detached) or updated, for every
+identity, administrators included. It reads the run as the module's account. A booked run is the
+record of its booking: it is not deleted, and its status does not change any more, whoever set it to
+`booked`. Its other attributes stay writable. A booking is corrected in `accounting`: drafts are
+deleted, finalized entries reversed. The hook does not look for other runs of the same year.
+
+| Error | Status | When |
+|---|---|---|
+| `agathe.booked_run_stays` | 409 | a booked run is to be deleted, or its status changed |
+| `agathe.not_checkable` | 409 | the module's account cannot read the run, because it lies outside the room `agathe` |
+
+A caller who cannot read the run gets the kernel's error instead.
 
 ## Reminder
 

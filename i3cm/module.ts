@@ -40,7 +40,7 @@ export const carriers: CarrierDef[] = [ { name: "system", profiles: ["system"] }
  * module's account, in the same order; `cancel` likewise ends the task of a planned fee run and
  * deletes the run in the caller's identity; `remind` attaches `tasks:Task` with the role
  * `agathe:treasurer` to each planned fee run whose reminder date has come. `guardRun` keeps booked
- * fee runs from being deleted.
+ * fee runs from being deleted or set back to planned.
  */
 export const operations: OperationDef[] = [
   { name: "run", impersonates: ["system"] },
@@ -50,6 +50,7 @@ export const operations: OperationDef[] = [
 ];
 export const hooks: HookDef[] = [
   { type: "agathe:FeeRun", on: "delete", phase: "before", op: "guardRun" },
+  { type: "agathe:FeeRun", on: "update", phase: "before", op: "guardRun" },
 ];
 export const schedules: ScheduleDef[] = [ { op: "remind", rrule: "FREQ=DAILY" } ];
 export const filters: Record<string, FilterDef> = {
