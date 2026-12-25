@@ -101,7 +101,8 @@ const shown = new Set<Run>();
 /**
  * `<agathe-run>`: books a fee run of any size. It opens an explicit transaction, calls `run` in it
  * portion by portion, and ends it: until then nobody else sees any of it, and on an error, or when
- * the browser leaves the page, all of it is thrown away.
+ * the browser leaves the page, all of it is thrown away. Only when the outcome of the end cannot be
+ * learned, nothing is thrown away, and the text asks to check the run.
  */
 class Run extends I3cmElement {
   override update(): void {
@@ -147,7 +148,8 @@ class Run extends I3cmElement {
       const state = await this.api(`/v1/transactions/${tx}`)
         .then(async (r) => ((await r.json()) as { state: string }).state,
           // no answer, or an error of the server or a gateway: ask again; a refusal: give up
-          (err) => (noOutcome(err) ? "unknown" : "refused"));
+          (err) => (noOutcome(err) ? "unknown" : "refused"))
+        .catch(() => "unknown"); // an answer that is not the kernel's
       if ((state !== "ending" && state !== "unknown") || performance.now() >= until) return state;
       await pause(2000);
     }
