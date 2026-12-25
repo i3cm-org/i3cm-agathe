@@ -31,6 +31,8 @@ in one order, at an accounting desk; with `"portion": true` it books the next pa
   run's year: `serviceStart` 1 January, `serviceEnd` 31 December.
 - If the member's person object carries `accounting:Debtor` (billing data), the entry
   is linked to it as its `debtor`. Entries of members without it get no debtor.
+- With `withInvoices` on the run, every entry gets `invoiceState: pending`: see
+  [Fees with invoices](#fees-with-invoices).
 - Memberships whose fee class has an annual fee of zero are skipped and counted in `skipped`.
   Memberships without a fee class are left out without being counted.
 - The run's status becomes `booked`, also when no membership was active in the year. A run is
@@ -55,19 +57,40 @@ in one order, at an accounting desk; with `"portion": true` it books the next pa
   `write` on those tasks, in the account's rights, which reach the room `agathe` only. If someone
   made the run's task the template or the current occurrence of a series whose other tasks lie in
   another room, the booking fails; from `tasks` 0.7.0-alpha.10 on this cannot
-  arise, since a task with a role is neither a series nor an occurrence. A facet of another module
-  that requires `tasks:Task` would block the detach as well (`type.precondition`); only
-  `tasks:Deadline` exists today.
+  arise, since a task with a role is neither a series nor an occurrence. The marker `tasks:Open`
+  and the record `tasks:Escalation` go with the task: `tasks` detaches them itself in the same order,
+  so `agathe:system` needs no rights on them. A facet of another module that requires `tasks:Task`
+  would block the detach (`type.precondition`); none exists today.
 - What the caller may read of the task does not matter: the module's account reads the run itself.
 
 The answer is `{ "id", "done", "booked", "skipped", "withoutDebtor", "entries" }`: whether the run is
 booked to its end (always `true` without `portion`), and of this call the number of entries booked, the number of memberships skipped for a zero fee, the number of
-entries booked without a debtor link, and the IDs of the entries.
+entries booked without a debtor link, and the IDs of the entries. A run with invoices also answers
+`missingDebtor`: `[{ "entry", "memberNumber" }]` for the entries without a debtor link.
 
 Without `portion`, nothing is written before all memberships are read, and everything is written in one
 order. The kernel carries out an order all or nothing, so a run is booked completely or not at
 all; an order is bound by the kernel's limits (see *Limits* in the kernel's API documentation). The order also fails if the run was
 changed after the operation read it.
+
+### Fees with invoices
+
+A run with `withInvoices: true` prepares its entries for a module that issues invoices. `agathe` does
+not need such a module and names none.
+
+- Every entry is marked `invoiceState: pending` (`accounting` 0.9.0 or later). `accounting` refuses to
+  finalize it until the invoice is issued; whoever issues it sets number, date and due date, marks it
+  `issued` and finalizes it. `FEE-<year>-<member number>` is the document number until then.
+- The entry has what an invoice needs from the run: the text, the service period of the year, one debit
+  line on the receivables account, one credit line on the revenue account of the fee class. It
+  gives no VAT of its own, so the category and rate of the revenue account hold.
+- The receivables account has to be marked for open items (`openItems`), and the member needs
+  `accounting:Debtor` with name and address. Entries of members without `accounting:Debtor` are booked and
+  marked too, and named in `missingDebtor`: add the billing data, link the entry's `debtor`, and the
+  invoice can be issued. To book such a fee without an invoice, clear `invoiceState` of the draft.
+- The flag counts when the run is booked; changing it later changes no entry.
+
+Decision: [0015](../decisions/0015-fees-with-invoices.md).
 
 ### Large runs
 

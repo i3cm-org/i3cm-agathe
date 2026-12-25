@@ -5,7 +5,7 @@ All types live in the namespace `agathe:`. Source: `i3cm/types/agathe.ts`; the n
 | Type | Attributes | References (opposite end) |
 |---|---|---|
 | `agathe:FeeClassPosting` | — | `revenueAccount?` → `accounting:Account` (`feeClasses`) |
-| `agathe:FeeRun` | `year` (Int, indexed), `postingDate` (LocalDate, indexed), `reminderDate` (LocalDate, indexed), `status` (`planned`, `booked`; indexed), `bookingText?` (string), `bookedUpTo?` (string) | `receivablesAccount` → `accounting:Account` (`feeRuns`), `entries` → `accounting:JournalEntry[]` (`feeRun`) |
+| `agathe:FeeRun` | `year` (Int, indexed), `postingDate` (LocalDate, indexed), `reminderDate` (LocalDate, indexed), `status` (`planned`, `booked`; indexed), `bookingText?` (string), `withInvoices?` (boolean), `bookedUpTo?` (string) | `receivablesAccount` → `accounting:Account` (`feeRuns`), `entries` → `accounting:JournalEntry[]` (`feeRun`) |
 
 - `FeeClassPosting` is the booking part of a fee class: the revenue account its fees
   are credited to. It requires `members:FeeClass` and is imprinted on it, so every fee
@@ -15,7 +15,8 @@ All types live in the namespace `agathe:`. Source: `i3cm/types/agathe.ts`; the n
   of its entries, `reminderDate` the day from which it carries a task (`tasks:Task`, attached by the
   reminder) for the treasurer's role, until it is booked ([operations.md](operations.md#reminder)).
   `bookingText` is the text of its entries before year and member number, in the association's
-  language; "Membership fee" if it is empty. `bookedUpTo` is the last membership read while a
+  language; "Membership fee" if it is empty. `withInvoices` marks its entries as waiting for their
+  invoice ([operations.md](operations.md#fees-with-invoices)). `bookedUpTo` is the last membership read while a
   transaction books the run in portions ([operations.md](operations.md#large-runs)); it is empty in
   every valid state and written by `run` only.
 

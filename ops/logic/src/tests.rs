@@ -13,6 +13,8 @@ use std::cell::RefCell;
 /// on the same objects. Each call of `order` is recorded with the identity that made it.
 /// A facet of another module that requires `tasks:Task`; the module does not know it.
 const FOREIGN_FACET: &str = "other:NeedsTask";
+/// The facets `tasks` keeps on a task itself and detaches with it, as its own account.
+const TASKS_OWN: [&str; 2] = ["tasks:Open", "tasks:Escalation"];
 
 #[derive(Default)]
 struct Fake {
@@ -215,10 +217,9 @@ impl Fake {
                             .to_string());
                         }
                     }
-                    o["parts"]
-                        .as_array_mut()
-                        .unwrap()
-                        .retain(|p| p["type"] != t);
+                    o["parts"].as_array_mut().unwrap().retain(|p| {
+                        p["type"] != t && !(t == TASK && TASKS_OWN.iter().any(|o| p["type"] == *o))
+                    });
                 }
                 "unlink" => {
                     if let Some(end) = op["end"].as_str() {
@@ -852,6 +853,40 @@ fn run_detaches_a_deadline_before_the_task() {
 }
 
 #[test]
+fn an_escalated_task_ends_with_the_booking_and_with_cancel() {
+    for cancelled in [false, true] {
+        let mut f = club("planned");
+        with_task(&mut f, "run");
+        for t in TASKS_OWN {
+            f.objects.get_mut().get_mut("run").unwrap()["parts"]
+                .as_array_mut()
+                .unwrap()
+                .push(json!({ "type": t, "attributes": {} }));
+        }
+        if cancelled {
+            cancel(&f, &json!({ "id": "run" })).unwrap();
+            assert!(f.get("run").is_err());
+        } else {
+            run(&f, &json!({ "id": "run" })).unwrap();
+            let after = f.sys().get("run").unwrap();
+            assert!(
+                [TASK, TASKS_OWN[0], TASKS_OWN[1]]
+                    .iter()
+                    .all(|t| !carries(&after, t))
+            );
+        }
+        // `tasks` detaches its own facets: the module's account has no rights on them
+        assert!(
+            f.orders
+                .borrow()
+                .iter()
+                .flat_map(ops_of)
+                .all(|o| TASKS_OWN.iter().all(|t| o["type"] != *t))
+        );
+    }
+}
+
+#[test]
 fn run_ends_the_task_also_when_the_caller_cannot_read_it() {
     let mut f = club("planned");
     with_task(&mut f, "run");
@@ -940,6 +975,59 @@ fn run_sets_due_date_period_and_debtor_for_billing() {
         run(&f2, &json!({ "id": "run" })).unwrap()["withoutDebtor"],
         2
     );
+}
+
+#[test]
+fn a_run_with_invoices_marks_its_drafts_and_names_missing_billing_data() {
+    let mut f = club("planned");
+    f.objects.get_mut().get_mut("run").unwrap()["parts"][0]["attributes"]["withInvoices"] =
+        json!(true);
+    f.objects.get_mut().get_mut("p1").unwrap()["parts"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({ "type": DEBTOR, "attributes": { "country": "DE" } }));
+    let answer = run(&f, &json!({ "id": "run" })).unwrap();
+    assert_eq!(answer["withoutDebtor"], 1);
+    assert_eq!(
+        answer["missingDebtor"],
+        json!([{ "entry": "id-e1", "memberNumber": "M-002" }])
+    );
+    let ops = ops_of(&f.orders.borrow()[0]);
+    let states: Vec<&Value> = ops
+        .iter()
+        .filter_map(|o| o["types"].get(ENTRY))
+        .map(|e| &e["invoiceState"])
+        .collect();
+    // also the one without billing data: no fee is finalized without its invoice unnoticed
+    assert_eq!(states, ["pending", "pending"]);
+}
+
+#[test]
+fn a_run_without_invoices_leaves_its_drafts_unmarked() {
+    for flag in [Value::Null, json!(false)] {
+        let mut f = club("planned");
+        f.objects.get_mut().get_mut("run").unwrap()["parts"][0]["attributes"]["withInvoices"] =
+            flag;
+        let answer = run(&f, &json!({ "id": "run" })).unwrap();
+        assert!(answer.get("missingDebtor").is_none());
+        assert!(
+            ops_of(&f.orders.borrow()[0])
+                .iter()
+                .filter_map(|o| o["types"].get(ENTRY))
+                .all(|e| e.get("invoiceState").is_none())
+        );
+    }
+}
+
+#[test]
+fn portions_with_invoices_name_missing_billing_data_per_call() {
+    let mut f = big_club(PORTION + 2);
+    f.objects.get_mut().get_mut("run").unwrap()["parts"][0]["attributes"]["withInvoices"] =
+        json!(true);
+    let named = |v: &Value| v["missingDebtor"].as_array().unwrap().len();
+    let first = run(&f, &json!({ "id": "run", "portion": true })).unwrap();
+    let last = run(&f, &json!({ "id": "run", "portion": true })).unwrap();
+    assert_eq!((named(&first), named(&last)), (PORTION, 2));
 }
 
 #[test]

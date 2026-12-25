@@ -13,10 +13,10 @@ export const feeRuns = aspect("feeRuns", {
   nodes: {
     "agathe:FeeRun": {
       attributes: { year: "year", postingDate: "postingDate", reminderDate: "reminderDate", status: "status", bookingText: "bookingText",
-        entryCount: "entries.count()" },
+        withInvoices: "withInvoices", entryCount: "entries.count()" },
       tabs: {
         receivablesAccount: { path: "receivablesAccount" },
-        entries: { path: "entries", columns: { documentNumber: "documentNumber", status: "status" } },
+        entries: { path: "entries", columns: { documentNumber: "documentNumber", status: "status", invoiceState: "invoiceState" } },
       },
     },
   },

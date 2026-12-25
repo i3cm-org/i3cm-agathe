@@ -85,6 +85,8 @@ interface Portion {
   booked: number;
   skipped: number;
   withoutDebtor: number;
+  /** Only of a run with invoices: the entries that get no invoice until their member has billing data. */
+  missingDebtor?: { memberNumber: string }[];
 }
 
 /**
@@ -191,18 +193,21 @@ class Run extends I3cmElement {
     try {
       tx = encodeURIComponent((await this.post<{ id: string }>("/v1/transactions", {})).id);
       const sum = { booked: 0, skipped: 0, withoutDebtor: 0 };
+      const missing: string[] = [];
       for (let done = false; !done;) {
         const p = await this.post<Portion>(`/v1/modules/agathe/ops/run?transaction=${tx}`, { id, portion: true });
         sum.booked += p.booked;
         sum.skipped += p.skipped;
         sum.withoutDebtor += p.withoutDebtor;
+        missing.push(...(p.missingDebtor ?? []).map((m) => m.memberNumber));
         done = p.done;
         this.set(id, "running", this.t("agathe-run-progress", { count: sum.booked }));
       }
       this.set(id, "running", this.t("agathe-run-ending", { count: sum.booked }));
       await this.end(tx);
       tx = "";
-      this.set(id, "done", this.t("agathe-run-done", sum));
+      const numbers = missing.slice(0, 20).join(", ") + (missing.length > 20 ? ", …" : "");
+      this.set(id, "done", [this.t("agathe-run-done", sum), ...(numbers ? [this.t("agathe-run-no-invoice", { numbers })] : [])].join(" "));
       // the element that began the booking may have been replaced meanwhile
       [...shown].find((run) => run.isConnected && run.context?.id === id)?.changed();
     } catch (e) {

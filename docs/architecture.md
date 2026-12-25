@@ -84,7 +84,7 @@ Requires `base`, `members`, `accounting` and `tasks`.
 
 - `members`: memberships, members and fee classes; `agathe:FeeClassPosting` is a part of
   every `members:FeeClass`.
-- `accounting`, from version 0.6.0: accounts, fiscal years, desks, journal entries and
+- `accounting`, from version 0.9.0: accounts, fiscal years, desks, journal entries and
   lines; the fee entries use its attributes `dueDate`, `serviceStart` and `serviceEnd`
   and its type `accounting:Debtor`.
 - `members`, from version 0.5.0.

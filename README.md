@@ -57,7 +57,7 @@ memberships active in a year into draft journal entries. From its reminder date 
 run carries a task for the treasurer's role, which ends when the run is booked. The module is meant
 to be signed with a key of its own, to show that anyone can build and sign their own module.
 
-It requires `base`, `members` (0.5.0 or later), `accounting` (0.6.0 or later) and `tasks`
+It requires `base`, `members` (0.5.0 or later), `accounting` (0.9.0 or later) and `tasks`
 (0.8.0-alpha.1 or later), and changes none of them. The module itself needs kernel 0.13.0-alpha.2 or
 later (`minKernel`). This repository holds the declarative part (types, views,
 texts) and the code (`ops/`, a WebAssembly component).
@@ -89,6 +89,15 @@ icon weight orders an object's icons, highest first: 50 for `agathe:FeeRun`, 10 
 `agathe:FeeClassPosting`, which stands behind the icon of the fee class. The module's first colour
 on the scheme's circle is 19 (`color.start`). Marking the states of fee runs and fee classes without
 a revenue account waits for classes for states: the kernel's colour scheme names none yet.
+
+## Changes in 0.7.0
+
+- **Fees with invoices.** A fee run with `withInvoices` marks its entries as waiting for their invoice
+  (`invoiceState: pending` of `accounting`), so that a module that issues invoices takes them over;
+  `run` names the entries of members without billing data (`missingDebtor`). Off if empty: runs work as
+  before ([operations](docs/developer/operations.md#fees-with-invoices), [decision
+  0015](docs/decisions/0015-fees-with-invoices.md)).
+- **`accounting` 0.9.0 or later** is required.
 
 ## Changes in 0.6.0
 

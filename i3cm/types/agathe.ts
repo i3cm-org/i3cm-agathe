@@ -30,6 +30,11 @@ export class FeeRun {
   /** Text of the entries before year and member number, in the club's language; "Membership fee" if empty. */
   bookingText?: string;
   /**
+   * The fees are invoiced: `run` marks its drafts as waiting for their invoice, and `accounting`
+   * does not finalize them before. Any module that issues invoices for waiting entries writes it.
+   */
+  withInvoices?: boolean;
+  /**
    * The last membership read, while a transaction books the run in portions; empty before and
    * after. Written by the operation `run` only.
    */
