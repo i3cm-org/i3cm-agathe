@@ -2,10 +2,10 @@
 
 ## Requirements
 
-- An i3cm instance with kernel 0.13.0-alpha.2 or later (`minKernel` in `i3cm/module.ts`). Kernels
+- An i3cm instance with kernel 0.13.0-beta.1 or later (`minKernel` in `i3cm/module.ts`). Kernels
   0.12.2 to 0.13.0-alpha.1 cannot read a pre-release there and refuse the package with
   `module.bad_part`.
-- The modules `members` (0.5.0 or later), `accounting` (0.9.0 or later) and `tasks` (0.8.0-alpha.1
+- The modules `members` (0.6.0 or later), `accounting` (0.9.0 or later) and `tasks` (0.8.0-alpha.1
   or later), the versions for kernel 0.13; `base` is always there. The kernel does not check the
   versions of required modules: install recent enough ones first. `accounting` 0.10.0 and later need
   kernel 0.13.0-alpha.3: update the kernel before installing it, an older kernel does not start with it.
@@ -35,8 +35,8 @@ each with its SHA-256).
 
 `ops/wit/module.wit` is a copy of the kernel's interface file at the kernel version named in its
 first line (`i3cm:module@0.13.0`, kernel 0.13.0-alpha.2); it is not edited here. The module calls only
-`get`, `query`, `order`, `may` (for `write` only) and `impersonate` (only in `run`, `cancel` and the
-two hooks, for the carrier `system`). It relies on kernel 0.13.0-alpha.2 for one thing: the
+`get`, `query`, `order`, `may` (for `write` only), `blockers` and `impersonate` (only in `run`, `cancel` and the
+hooks, for the carrier `system`). It relies on kernel 0.13.0-alpha.2 for one thing: the
 `expectVersions` of an `order` inside the caller's transaction are checked at its end. The CI's lint step
 (`.github/check-wit.sh`) fails unless the workflow's `kernel-ref` is `v<minKernel>`, the kernel
 checkout is at that tag, the copy's header comment names that tag, and the copy from its `package`
@@ -127,6 +127,10 @@ delete booked fee runs or to set them back.
 
 **To 0.7.0:** `accounting` 0.9.0 or later first. No change of rights; `agathe:FeeRun` gets the optional
 attribute `withInvoices`; no data change.
+
+**To 0.8.0:** together with the kernel, right after it reaches 0.13.0-beta.1, and `members` 0.6.0 first. On that
+kernel 0.7.0 still books fee runs, but a draft of a fee run cannot be deleted (`object.referenced`), and a
+clone of a fee run fails or is wrong. `agathe:system` gets `write` on `agathe:FeeRun`; no data change.
 
 When a tenant moves to kernel 0.12, the kernel does not carry over assignments of
 `agathe:treasurer`, because it includes `accounting:clerk`; the tenant administrator assigns it

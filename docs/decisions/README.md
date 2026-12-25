@@ -21,3 +21,4 @@ points to its successor. New records start from [the template](0000-template.md)
 | [0013](0013-a-booked-run-stays.md) | A booked fee run stays | accepted |
 | [0014](0014-large-runs-in-an-explicit-transaction.md) | A large fee run is booked in portions, in one explicit transaction of the caller | accepted |
 | [0015](0015-fees-with-invoices.md) | A fee run may prepare its entries for invoices | accepted |
+| [0016](0016-deleted-drafts-and-cloned-runs.md) | A deleted draft leaves its fee run, a cloned fee run starts planned | accepted |

@@ -26,7 +26,7 @@ export const profiles: ProfileDef[] = [
    * before 0.5.0 (`write`).
    */
   { name: "system", assign: "account", rights: [
-    { sign: "+", art: ["read"], types: ["agathe:FeeRun"], room: "agathe" },
+    { sign: "+", art: ["read", "write"], types: ["agathe:FeeRun"], room: "agathe" },
     { sign: "+", art: ["read", "create", "write", "delete"], types: ["tasks:Task"], room: "agathe" },
     { sign: "+", art: ["read", "delete"], types: ["tasks:Deadline"], room: "agathe" } ] },
 ];
@@ -49,11 +49,15 @@ export const operations: OperationDef[] = [
   { name: "remind" },
   { name: "guardRun", impersonates: ["system"], hookOnly: true },
   { name: "checkRun", impersonates: ["system"], hookOnly: true },
+  { name: "releaseEntry", impersonates: ["system"], hookOnly: true },
+  { name: "planClone", impersonates: ["system"], hookOnly: true },
 ];
 export const hooks: HookDef[] = [
   { type: "agathe:FeeRun", on: "delete", phase: "before", op: "guardRun" },
   { type: "agathe:FeeRun", on: "update", phase: "before", op: "guardRun" },
   { type: "agathe:FeeRun", phase: "transaction", on: ["create", "attach", "update"], op: "checkRun" },
+  { type: "accounting:JournalEntry", on: "delete", phase: "after", op: "releaseEntry" },
+  { type: "agathe:FeeRun", on: "create", phase: "after", op: "planClone" },
 ];
 export const schedules: ScheduleDef[] = [ { op: "remind", rrule: "FREQ=DAILY" } ];
 export const filters: Record<string, FilterDef> = {

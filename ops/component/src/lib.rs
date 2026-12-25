@@ -45,6 +45,13 @@ impl Host for Kernel<'_> {
         Ok(Box::new(Kernel::Carrier(handle)))
     }
 
+    fn blockers(&self, ids: &[&str]) -> Result<Value, String> {
+        parse(
+            self.c()
+                .blockers(&ids.iter().map(|i| i.to_string()).collect::<Vec<_>>()),
+        )
+    }
+
     fn order(&self, ops: &Value) -> Result<Value, String> {
         parse(self.c().order(&ops.to_string()))
     }
@@ -60,6 +67,8 @@ impl Guest for Agathe {
             "remind" => agathe_logic::remind(&host),
             "guardRun" => agathe_logic::guard_run(&host, &params),
             "checkRun" => agathe_logic::check_run(&host, &params),
+            "planClone" => agathe_logic::plan_clone(&host, &params),
+            "releaseEntry" => agathe_logic::release_entry(&host, &params),
             other => Err(agathe_logic::error(
                 "agathe.unknown_operation",
                 404,

@@ -42,6 +42,8 @@ agathe:FeeRun ──receivablesAccount──────────────
   reminder date has come, with the treasurer's role; booking the run detaches it, as the module's
   account in the same order ([decision 0011](decisions/0011-the-task-is-a-part-of-the-fee-run.md),
   [decision 0012](decisions/0012-the-modules-account-ends-the-task.md)).
+- Hooks take a deleted draft out of its fee run and set a cloned fee run to planned
+  ([decision 0016](decisions/0016-deleted-drafts-and-cloned-runs.md)).
 - A hook keeps a booked fee run from being deleted or set back to planned
   ([decision 0013](decisions/0013-a-booked-run-stays.md)).
 
@@ -87,7 +89,7 @@ Requires `base`, `members`, `accounting` and `tasks`.
 - `accounting`, from version 0.9.0: accounts, fiscal years, desks, journal entries and
   lines; the fee entries use its attributes `dueDate`, `serviceStart` and `serviceEnd`
   and its type `accounting:Debtor`.
-- `members`, from version 0.5.0.
+- `members`, from version 0.6.0.
 - `tasks`, from version 0.8.0-alpha.1: the reminder is the part type `tasks:Task` with a role,
   attached to the fee run; only the module's own account writes the role.
 

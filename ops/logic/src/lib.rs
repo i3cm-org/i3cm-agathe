@@ -81,6 +81,10 @@ pub trait Host {
     /// A handle on the same open order acting as the module's account `agathe:system` (only for
     /// operations that declare `impersonates: ["system"]`).
     fn carrier(&self) -> Result<Box<dyn Host + '_>, String>;
+    /// What stands in the way of deleting `ids`, as `object.referenced` would name it:
+    /// `{"blockers": [{"object", "type", "field", "target"}], "total", "more_hidden"}`, at most 100.
+    /// In a delete hook, with the id of the deleted object: what still refers to it.
+    fn blockers(&self, ids: &[&str]) -> Result<Value, String>;
     /// Apply operations in the open order (`[ops]` or `{"ops", "expectVersions"}`); returns
     /// `{local name: id}`. A call that fails aborts the whole order, also what earlier calls
     /// wrote: the kernel has no savepoints.
@@ -598,6 +602,50 @@ pub fn check_run(host: &dyn Host, params: &Value) -> Result<Value, String> {
                 json!({ "id": id }),
             ));
         }
+    }
+    Ok(json!({}))
+}
+
+/// Hook `after` on `create` of a fee run: a clone comes without a status, whatever its source had
+/// booked, and is set to planned, as the module's account.
+pub fn plan_clone(host: &dyn Host, params: &Value) -> Result<Value, String> {
+    hook_only(params, "planClone")?;
+    if let (Some(id), Some(_)) = (param(params, "id"), param(params, "clonedFrom")) {
+        host.carrier()?.order(&json!([
+            { "op": "update", "id": id, "types": { RUN: { "status": "planned" } } }
+        ]))?;
+    }
+    Ok(json!({}))
+}
+
+/// Hook `after` on `delete` of `accounting:JournalEntry`: takes a deleted draft out of its fee run, as
+/// the module's account, since who may delete a draft need not see the run. The kernel names the run
+/// (`blockers`); an entry belongs to one run at most.
+pub fn release_entry(host: &dyn Host, params: &Value) -> Result<Value, String> {
+    hook_only(params, "releaseEntry")?;
+    let Some(id) = param(params, "id") else {
+        return Ok(json!({}));
+    };
+    if params["op"]["op"] == "detach" {
+        return Ok(json!({})); // the object is still there
+    }
+    let carrier = host.carrier()?;
+    let left = carrier.blockers(&[id])?;
+    let run = left["blockers"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        // a link of another open transaction is not ours to end; the kernel refuses the delete
+        .find(|b| {
+            b["type"] == RUN
+                && b["field"] == "entries"
+                && b["target"] == id
+                && b["transaction"].is_null()
+        });
+    if let Some(run) = run {
+        carrier.order(&json!([
+            { "op": "unlink", "id": run["object"], "end": "entries", "target": id }
+        ]))?;
     }
     Ok(json!({}))
 }

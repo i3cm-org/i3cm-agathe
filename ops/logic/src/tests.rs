@@ -32,6 +32,8 @@ struct Fake {
     denied: Vec<String>,
     /// Types whose parts the caller cannot read (the kernel leaves them out of `get`).
     unreadable: Vec<&'static str>,
+    /// What refers to a deleted object, as the kernel names it to the module's account.
+    blockers: Vec<Value>,
     /// `carrier()` fails, as on an operation not marked for the carrier.
     no_carrier: bool,
 }
@@ -46,6 +48,15 @@ impl Fake {
 }
 
 impl Host for As<'_> {
+    fn blockers(&self, ids: &[&str]) -> Result<Value, String> {
+        let hits: Vec<&Value> = self
+            .0
+            .blockers
+            .iter()
+            .filter(|b| ids.iter().any(|i| b["target"] == *i))
+            .collect();
+        Ok(json!({ "blockers": hits, "total": hits.len(), "more_hidden": false }))
+    }
     fn get(&self, id: &str) -> Result<Value, String> {
         self.0.get_as("system", id)
     }
@@ -68,6 +79,9 @@ fn kernel_error(id: &str, status: u16) -> String {
 }
 
 impl Host for Fake {
+    fn blockers(&self, ids: &[&str]) -> Result<Value, String> {
+        self.sys().blockers(ids)
+    }
     fn get(&self, id: &str) -> Result<Value, String> {
         self.get_as("caller", id)
     }
@@ -223,7 +237,11 @@ impl Fake {
                 }
                 "unlink" => {
                     if let Some(end) = op["end"].as_str() {
-                        o["references"][end] = json!([]);
+                        let links = o["references"][end].as_array().cloned().unwrap_or_default();
+                        o["references"][end] = match op["target"].as_str() {
+                            Some(t) => links.into_iter().filter(|l| l != t).collect(),
+                            None => json!([]),
+                        };
                     }
                 }
                 "update" => {
@@ -644,6 +662,9 @@ fn remind_attaches_once_not_twice() {
 struct Racing(Fake);
 
 impl Host for Racing {
+    fn blockers(&self, ids: &[&str]) -> Result<Value, String> {
+        self.0.blockers(ids)
+    }
     fn get(&self, id: &str) -> Result<Value, String> {
         let v = self.0.get(id)?;
         if let Some(o) = self.0.objects.borrow_mut().get_mut(id) {
@@ -1259,4 +1280,49 @@ fn a_run_nobody_reads_is_not_let_through() {
 fn guard_run_refuses_a_direct_call() {
     let e = guard_run(&club("planned"), &json!({ "id": "run" })).unwrap_err();
     assert_eq!(error_id(&e), "agathe.hook_only");
+}
+
+#[test]
+fn a_cloned_run_is_planned_and_a_new_one_is_left_alone() {
+    let f = club("planned");
+    f.objects.borrow_mut().get_mut("run").unwrap()["parts"][0]["attributes"]
+        .as_object_mut()
+        .unwrap()
+        .remove("status");
+    plan_clone(&f, &json!({ "id": "run", "phase": "after" })).unwrap();
+    assert!(f.orders.borrow().is_empty(), "created, not cloned");
+    plan_clone(
+        &f,
+        &json!({ "id": "run", "phase": "after", "clonedFrom": "old" }),
+    )
+    .unwrap();
+    assert_eq!(
+        f.objects.borrow()["run"]["parts"][0]["attributes"]["status"],
+        "planned"
+    );
+    assert_eq!(*f.by.borrow(), ["system"]);
+    assert_eq!(
+        error_id(&plan_clone(&f, &json!({ "id": "run", "clonedFrom": "old" })).unwrap_err()),
+        "agathe.hook_only"
+    );
+}
+
+#[test]
+fn a_deleted_draft_leaves_its_run_as_the_modules_account() {
+    let mut f = club("booked");
+    f.objects.get_mut().get_mut("run").unwrap()["references"]["entries"] = json!(["e1", "e2"]);
+    f.blockers = vec![
+        json!({ "object": "run", "type": RUN, "field": "entries", "target": "e2" }),
+        json!({ "object": "run", "type": RUN, "field": "entries", "target": "e1" }),
+        json!({ "object": "x", "type": "other:Thing", "field": "entry", "target": "e1" }),
+    ];
+    release_entry(&f, &json!({ "id": "e1", "phase": "after" })).unwrap();
+    assert_eq!(
+        f.objects.borrow()["run"]["references"]["entries"],
+        json!(["e2"])
+    );
+    assert_eq!(*f.by.borrow(), ["system"]);
+    // an entry of no run: nothing to do
+    release_entry(&f, &json!({ "id": "e9", "phase": "after" })).unwrap();
+    assert_eq!(f.orders.borrow().len(), 1);
 }

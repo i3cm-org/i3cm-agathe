@@ -204,6 +204,21 @@ deleted, finalized entries reversed. The hook does not look for other runs of th
 
 A caller who cannot read the run gets the kernel's error instead.
 
+### Deleting a draft of a fee run
+
+A draft booked by a fee run is deleted in `accounting` like any other. The hook `releaseEntry` runs after
+the delete and takes the entry out of the run's `entries` as the module's account, in the same order; whoever
+deletes the draft need not see the run. The run stays `booked` and does not book the fee again.
+
+### Cloning a fee run
+
+A clone of a fee run takes over the year, posting and reminder date, receivables account, `bookingText` and
+`withInvoices`; not the status, `bookedUpTo` and the entries. The hook `planClone` sets it to `planned` as
+the module's account, whatever the status of its source. Change the year and the dates, in the same order or
+later.
+
+Decision: [0016](../decisions/0016-deleted-drafts-and-cloned-runs.md).
+
 ## Reminder
 
 The schedule `remind` runs daily (`FREQ=DAILY`) as the module's account. It looks at the fee runs

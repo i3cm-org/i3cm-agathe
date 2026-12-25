@@ -9,7 +9,7 @@ curl -X POST -H "Authorization: Bearer $TOKEN" $SERVER/v1/modules/agathe/activat
 Activating needs the right to grant rights at the root room, and `members`, `accounting` and `tasks`
 must be active. It creates the room `agathe`, the module's profiles and its own account `system`,
 and puts the booking part `agathe:FeeClassPosting` on every existing fee class. This version needs
-kernel 0.13.0-alpha.2 or later (an older kernel refuses to install it), `members` 0.5.0,
+kernel 0.13.0-beta.1 or later (an older kernel refuses to install it), `members` 0.6.0,
 `accounting` 0.9.0 and `tasks` 0.8.0-alpha.1 or later.
 
 ## Profiles
@@ -22,10 +22,10 @@ kernel 0.13.0-alpha.2 or later (an older kernel refuses to install it), `members
   refuses with `agathe.no_desk`. The treasurer is also the responsible role of a due fee run: the
   profile reads and writes `tasks:Task` in the room `agathe`, so its holders see the task of a fee
   run in the views of `tasks` ("Open", "By role") and work on it. Booking or cancelling the run ends
-  the task, through the module's account. A planned fee run that carries its task is deleted with
-  the operation `cancel`; a plain delete of such a run needs `delete` on every type it carries.
-- `agathe:system` is only for the module's own account. In the room `agathe` it reads fee runs,
-  reads, creates, writes and deletes `tasks:Task`, and reads and deletes `tasks:Deadline`: it
+  the task, through the module's account. A planned fee run is deleted with
+  the operation `cancel`, which ends its task first.
+- `agathe:system` is only for the module's own account. In the room `agathe` it reads and writes fee
+  runs (it takes deleted drafts out of them and sets clones to planned), reads, creates, writes and deletes `tasks:Task`, and reads and deletes `tasks:Deadline`: it
   attaches the task to due fee runs, ends it when `run` books or `cancel` deletes the run, and
   cancels the reminder tasks of versions before 0.5.0.
 

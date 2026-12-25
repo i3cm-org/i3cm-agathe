@@ -1,4 +1,4 @@
-import { ns, requires, imprintsOn, indexed, defaultView, iconWeight, Ref, Enum, LocalDate, Int } from "@i3cm/lib";
+import { ns, requires, imprintsOn, indexed, noClone, defaultView, iconWeight, Ref, Enum, LocalDate, Int } from "@i3cm/lib";
 import { FeeClass } from "@i3cm/members";
 import { Account, JournalEntry } from "@i3cm/accounting";
 
@@ -26,7 +26,8 @@ export class FeeRun {
   /** From this day on the fee run carries a task for the treasurer's role, until it is booked. */
   @indexed reminderDate!: LocalDate;
   receivablesAccount!: Ref<Account, "feeRuns">;
-  @indexed status!: Enum<"planned" | "booked">;
+  /** Not taken over by a clone: the module sets the clone to planned. */
+  @indexed @noClone status!: Enum<"planned" | "booked">;
   /** Text of the entries before year and member number, in the club's language; "Membership fee" if empty. */
   bookingText?: string;
   /**
@@ -39,6 +40,6 @@ export class FeeRun {
    * The last membership read, while a transaction books the run in portions; empty before and
    * after. Written by the operation `run` only.
    */
-  bookedUpTo?: string;
-  entries!: Ref<JournalEntry, "feeRun">[];
+  @noClone bookedUpTo?: string;
+  @noClone entries!: Ref<JournalEntry, "feeRun">[];
 }
