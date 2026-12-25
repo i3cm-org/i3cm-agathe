@@ -33,7 +33,7 @@ agathe-run-action = Book fee run
 agathe-run-progress = Booking … { $count } entries so far
 agathe-run-ending = Making { $count } entries valid …
 agathe-run-done = { $booked } entries booked, { $skipped } memberships without a fee, { $withoutDebtor } entries without billing data.
-agathe-run-no-invoice = { $count } of them without billing data and so without an invoice yet, member numbers: { $numbers }. Add the billing data and set the person as the debtor of the entry.
+agathe-run-no-invoice = Without billing data there is no invoice, member numbers: { $numbers }. Add the billing data and set the person as the debtor of the entry.
 agathe-run-unclear = It is not known whether the fee run was booked. Please reload the page in a few minutes and check the status before booking again.
 
 agathe-unassigned--label-_name = Fee classes without revenue account

@@ -88,7 +88,7 @@ not need such a module and names none.
   with VAT are not supported; the invoicing module leaves such an entry out.
 - The receivables account has to be marked for open items (`openItems`), and `accounting` needs a complete
   issuer. The member needs `accounting:Debtor` with name, street, postcode and city, and an e-mail address
-  if invoices go out by mail.
+  if invoices go out by e-mail.
 - Entries of members without `accounting:Debtor` are booked and marked too, and named in `missingDebtor`:
   add the billing data, set the person as the entry's `debtor`, and the invoice can be issued.
   `missingDebtor` says nothing about incomplete billing data; the invoicing module names what is missing. To book such a fee without an invoice, clear `invoiceState` of the draft.
@@ -98,7 +98,7 @@ Decision: [0015](../decisions/0015-fees-with-invoices.md).
 
 ### Large runs
 
-Module code has 10 seconds per call, enough for a run of roughly 100 to 150 memberships. A larger one is booked in
+Module code has 10 seconds per call, enough for a run of roughly 100 memberships on a server with nothing else to do. A larger one is booked in
 portions within one [explicit transaction](https://github.com/i3cm-org/i3cm-base/blob/main/docs/developer/transactions.md)
 of the caller:
 
