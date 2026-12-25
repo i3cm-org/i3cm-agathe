@@ -16,6 +16,9 @@ async function inBatches<T, R>(items: T[], f: (item: T) => Promise<R>, limit = 8
   return out;
 }
 
+/** Waits `ms` milliseconds. */
+const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
 /** The text of an error answer, with its hint where the server gives one. */
 function errorText(e: unknown): string {
   const err = e as { description?: string | null; hint?: string | null; message?: string };
@@ -124,21 +127,35 @@ class Run extends I3cmElement {
     return (await response.json()) as T;
   }
 
-  /** Ends the transaction. When the answer is lost, its state tells whether it became valid. */
+  /** The state of the transaction once its end is over; asks again while it is ending or no answer comes. */
+  private async settled(tx: string): Promise<string> {
+    for (let i = 0; i < 150; i++) {
+      const state = await this.api(`/v1/transactions/${tx}`)
+        .then(async (r) => ((await r.json()) as { state: string }).state,
+          // no answer: ask again; an error answer: give up
+          (err) => ((err as { status?: number }).status ? "refused" : "unknown"));
+      if (state !== "ending" && state !== "unknown") return state;
+      await pause(2000);
+    }
+    return "unknown";
+  }
+
+  /**
+   * Ends the transaction. When the answer is lost, its state tells whether it became valid. An end that
+   * ran into a lock (`order.retry`) leaves the transaction open and is tried again, five times in all.
+   */
   private async end(tx: string): Promise<void> {
-    try {
-      await this.post(`/v1/transactions/${tx}/end`, {});
-    } catch (e) {
-      for (let i = 0; i < 150; i++) {
-        const state = await this.api(`/v1/transactions/${tx}`)
-          .then(async (r) => ((await r.json()) as { state: string }).state,
-            // no answer: ask again; an error answer: give up
-            (err) => ((err as { status?: number }).status ? "refused" : "unknown"));
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await this.post(`/v1/transactions/${tx}/end`, {});
+        return;
+      } catch (e) {
+        const state = await this.settled(tx);
         if (state === "committed") return;
-        if (state !== "ending" && state !== "unknown") break;
-        await new Promise((resolve) => setTimeout(resolve, 2000));
+        const again = state === "open" && (e as { error_id?: string | null }).error_id === "order.retry";
+        if (!again || attempt >= 5) throw e;
+        await pause(attempt * 1000);
       }
-      throw e;
     }
   }
 

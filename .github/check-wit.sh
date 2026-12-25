@@ -1,9 +1,8 @@
 #!/bin/sh
 # Checks that the module's copy of the kernel's WIT (ops/wit/module.wit) belongs to the kernel the
 # module declares:
-#   1. kernel-ref in .github/workflows/ci.yml is v<minKernel> from i3cm/module.ts, or a pre-release of
-#      it (v<minKernel>-…): minKernel names no pre-release, and a pre-release kernel counts as its
-#      release;
+#   1. kernel-ref in .github/workflows/ci.yml is v<minKernel> from i3cm/module.ts, or, where minKernel
+#      names no pre-release, a pre-release of it (v<minKernel>-…), which counts as its release;
 #   2. the kernel checkout is a git checkout that has the tag <kernel-ref>, and its HEAD is the
 #      commit of that tag (a missing tag fails the check);
 #   3. the copy names that tag in its header comment, and from its `package i3cm:module@…` line on

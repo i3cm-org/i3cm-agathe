@@ -45,5 +45,6 @@ whose writes become valid together, and module operations that run as requests o
 - Fee runs lie in the room `agathe`, where the module's account reads them; elsewhere `checkRun` refuses to
   create or change one.
 - An error in a portion throws the whole run away, except the temporary conflicts the kernel names; the
-  run then stands as planned as before.
+  run then stands as planned as before. An end that runs into a lock (`order.retry`) leaves the
+  transaction open; the button ends it again, up to five times in all.
 - A run holds at most as many objects as a transaction takes (100 000; three per membership).

@@ -55,7 +55,7 @@ in one order, at an accounting desk; with `"portion": true` it books the next pa
   `occurrences` and `currentOf`: there the links belong to the other tasks, so unlinking them needs
   `write` on those tasks, in the account's rights, which reach the room `agathe` only. If someone
   made the run's task the template or the current occurrence of a series whose other tasks lie in
-  another room, the booking fails with `rights.denied`; from `tasks` 0.7.0-alpha.10 on this cannot
+  another room, the booking fails; from `tasks` 0.7.0-alpha.10 on this cannot
   arise, since a task with a role is neither a series nor an occurrence. A facet of another module
   that requires `tasks:Task` would block the detach as well (`type.precondition`); only
   `tasks:Deadline` exists today.
@@ -81,7 +81,8 @@ of the caller:
    `desk` where needed, again and again until the answer has `"done": true`. Each call books the next 50
    memberships; the counts and `entries` are those of the call.
 3. `POST /v1/transactions/<id>/end` with `{}`: only now everything becomes valid, at once, and the checks of
-   `accounting` run. `POST /v1/transactions/<id>/rollback` throws all of it away.
+   `accounting` run. An end refused with `order.retry` ran into a lock and leaves the transaction open:
+   end it again. `POST /v1/transactions/<id>/rollback` throws all of it away.
 
 - How far the run is stands in `bookedUpTo` of the fee run, the last membership read. Only the
   transaction sees it; the last call empties it, sets the status to `booked` and ends the task.
@@ -235,6 +236,6 @@ Errors of the module carry `error_id`, `description`, `hint`, `params` and an HT
 
 Once the kernel knows display kinds (`@displayKind`, `@displays`), `agathe:FeeRun` declares that it
 displays `tasks:Task` with the action `run`, so that a fee run in the lists of tasks is booked from
-its row. Kernel 0.13.0 does not know these declarations.
+its row. Kernel 0.13.0-alpha.2 does not know these declarations.
 
 The cancelling of old reminder tasks is to go once no tenant can hold one any more.

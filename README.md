@@ -61,7 +61,7 @@ It requires `base`, `members` (0.3.0 or later), `accounting` (0.5.0 or later) an
 (0.7.0-alpha.7 or later), and changes none of them. `members` 0.3.1 or later and `accounting` 0.5.1
 or later are recommended: with them the registrar may rebuild the groups, a tax advisor's access to
 the chart of accounts ends with the last mandate, and several departments, fiscal years or desks can
-be created in one order. The module itself needs kernel 0.13.0 or later (`minKernel`), which has
+be created in one order. The module itself needs kernel 0.13.0-alpha.2 or later (`minKernel`), which has
 assignments as objects (`base:Assignment`), placement rules, `assign` on profiles, rights without a
 room, pages, default views and icons. This repository holds the declarative part (types, views,
 texts) and the code (`ops/`, a WebAssembly component).
@@ -105,7 +105,7 @@ a revenue account waits for classes for states: the kernel's colour scheme names
 - **Fee runs stay in the room `agathe`:** creating or changing one the module's account cannot read is
   refused (`agathe.not_checkable`).
 - **New attribute** `bookedUpTo` of `agathe:FeeRun`, empty in every valid state; no data change.
-- **Kernel 0.13** (`minKernel` 0.13.0): module operations within a transaction, hooks of the phase
+- **Kernel 0.13** (`minKernel` 0.13.0-alpha.2): module operations within a transaction, hooks of the phase
   `transaction`.
 
 ## Changes in 0.5.2

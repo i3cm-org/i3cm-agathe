@@ -104,7 +104,7 @@ so freezing an entry does not touch it.
 Releases from 0.6.0 on are for kernel 0.13; the states for earlier kernels stay at the existing tags.
 
 **Planned:** classes for the states once the colour scheme names them; `@displays(tasks:Task)` with
-the action `run` on `agathe:FeeRun` once the kernel knows display kinds (kernel 0.13.0 does not).
+the action `run` on `agathe:FeeRun` once the kernel knows display kinds (kernel 0.13.0-alpha.2 does not).
 
 **Planned:** the module's own signature: the package signature stays, and the author keeps a signed list in
 addition (see [operator/README.md](operator/README.md#signing-and-trust)).

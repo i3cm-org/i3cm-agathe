@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- An i3cm instance with kernel 0.13.0 or later (`minKernel` in `i3cm/module.ts`; an older kernel
+- An i3cm instance with kernel 0.13.0-alpha.2 or later (`minKernel` in `i3cm/module.ts`; an older kernel
   refuses to install the package, `module.kernel_too_old`) and the modules `members` (0.3.0 or
   later), `accounting` (0.5.0 or later) and `tasks` (0.7.0-alpha.7 or later) installed; `base` is
   always there. The kernel does not check the versions of required modules: install a `tasks`
@@ -20,7 +20,7 @@ The code is a Cargo workspace in `ops/` with two crates:
 | Crate | Content |
 |---|---|
 | `agathe-logic` | the operations and the schedule in plain Rust, written against a small `Host` trait and tested without the kernel |
-| `agathe-ops` | the component for the kernel's WIT world `i3cm:module@0.12.0` (`ops/wit/module.wit`); it dispatches by operation name to the logic crate |
+| `agathe-ops` | the component for the kernel's WIT world `i3cm:module@0.13.0` (`ops/wit/module.wit`); it dispatches by operation name to the logic crate |
 
 ```sh
 cd ops
@@ -31,14 +31,14 @@ cargo build --release --target wasm32-wasip2 -p agathe-ops
 The build needs Rust with the target `wasm32-wasip2`. The repository's CI runs the shared push
 workflow of i3cm-org on every push (formatting, the type check, clippy, build and tests of `ops/`).
 The type check runs against the kernel at `kernel-ref` with the published packages of `members`
-0.3.2, `accounting` 0.5.2 and `tasks` 0.7.0-alpha.7 (`module-deps` in `.github/workflows/ci.yml`,
+0.5.1, `accounting` 0.6.1 and `tasks` 0.8.0-alpha.1 (`module-deps` in `.github/workflows/ci.yml`,
 each with its SHA-256).
 
 `ops/wit/module.wit` is a copy of the kernel's interface file at the kernel version named in its
-first line (`i3cm:module@0.12.0`, kernel 0.12.8); it is not edited here. The module calls only
+first line (`i3cm:module@0.13.0`, kernel 0.13.0-alpha.2); it is not edited here. The module calls only
 `get`, `query`, `order`, `may` (for `write` only) and, from 0.5.1 on, `impersonate` (only in `run`
 and `cancel`, for the carrier `system`); nothing it uses changed meaning since the interfaces it was
-built against before (`i3cm:module@0.11.0` and `@0.6.6`). The CI's lint step
+built against before (`i3cm:module@0.12.0`, `@0.11.0` and `@0.6.6`). The CI's lint step
 (`.github/check-wit.sh`) fails unless the workflow's `kernel-ref` is `v<minKernel>`, the kernel
 checkout is at that tag, the copy's header comment names that tag, and the copy from its `package`
 line on equals `wit/module.wit` of the kernel at that tag. When `minKernel` rises, update the copy,
@@ -121,7 +121,7 @@ write the whole object. The module's account passes either way.
 **To 0.5.2:** no data change and no change of rights; a new hook refuses to
 delete booked fee runs or to set them back.
 
-**To 0.6.0:** kernel 0.13.0 or later first. No change of rights; `agathe:FeeRun` gets the attribute
+**To 0.6.0:** kernel 0.13.0-alpha.2 or later first (0.13.0-alpha.1 refuses the package). No change of rights; `agathe:FeeRun` gets the attribute
 `bookedUpTo`, empty in every valid state. Programs that book large fee runs switch to
 [portions](../developer/operations.md#large-runs); calls without `portion` work as before.
 
