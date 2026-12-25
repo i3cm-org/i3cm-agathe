@@ -12,6 +12,9 @@ agathe-feeRuns--label-year = Year
 agathe-feeRuns--label-postingDate = Posting date
 agathe-feeRuns--label-bookingText = Booking text
 agathe-feeRuns--label-reminderDate = Reminder
+agathe-feeRuns--label-withInvoices = With invoices
+agathe-feeRuns--label-invoiceState = Invoice
+agathe-feeRuns--label-debtorCount = Billing data
 agathe-feeRuns--label-status = Status
 agathe-feeRuns--label-entryCount = Entries
 agathe-feeRuns--label-receivablesAccount = Receivables account
@@ -30,6 +33,7 @@ agathe-run-action = Book fee run
 agathe-run-progress = Booking … { $count } entries so far
 agathe-run-ending = Making { $count } entries valid …
 agathe-run-done = { $booked } entries booked, { $skipped } memberships without a fee, { $withoutDebtor } entries without billing data.
+agathe-run-no-invoice = Without billing data there is no invoice, member numbers: { $numbers }. Add the billing data and set the person as the debtor of the entry.
 agathe-run-unclear = It is not known whether the fee run was booked. Please reload the page in a few minutes and check the status before booking again.
 
 agathe-unassigned--label-_name = Fee classes without revenue account

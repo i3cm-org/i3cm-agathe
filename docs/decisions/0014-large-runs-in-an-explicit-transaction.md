@@ -2,6 +2,8 @@
 
 - Status: accepted
 - Date: 2026-12-24
+- Note (2026-12-25): 25 memberships per call since 0.7.0, 50 before: on a busy server 50 took two thirds of
+  the time a call has
 - Amends: [0002](0002-fee-run-books-drafts-in-one-order.md), point 1
 
 ## Context
@@ -14,7 +16,7 @@ whose writes become valid together, and module operations that run as requests o
 ## Decision
 
 1. The caller opens the transaction, calls `run` with `portion: true` in it until it answers `done`, and
-   ends it. Each call books the next 50 memberships, as before in the caller's identity and at the
+   ends it. Each call books the next 25 memberships, as before in the caller's identity and at the
    caller's desk. The button in the view of a fee run does this for every run, small or large.
 2. Without `portion`, `run` books the whole run in one call, as before.
 3. How far a run is stands in its attribute `bookedUpTo`, which only the transaction sees. The caller

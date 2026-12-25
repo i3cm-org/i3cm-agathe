@@ -29,7 +29,7 @@ pub const ROLE: &str = "agathe:treasurer";
 
 /// Most memberships one call of `run` books when it books a run in portions.
 /// Well below what one call manages within the kernel's 10 seconds.
-pub const PORTION: usize = 50;
+pub const PORTION: usize = 25;
 
 /// `origin` of the separate reminder tasks that versions before 0.5.0 created; `remind` cancels
 /// those still open.
@@ -298,6 +298,9 @@ fn desk_room(host: &dyn Host, params: &Value) -> Result<String, String> {
 /// the versions of the fee classes it books, checked at the end of the transaction where the first
 /// one given counts: a class changed between two portions refuses the end.
 ///
+/// A run `withInvoices` marks its drafts `invoiceState: pending` and names in `missingDebtor` the
+/// entries of members without billing data, which get no invoice until they have it.
+///
 /// The run is held first and read after that: of two callers at once the second one waits, or is
 /// refused, and then finds the run booked.
 pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
@@ -346,6 +349,7 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
         .filter(|t| !t.is_empty())
         .unwrap_or("Membership fee")
         .to_string();
+    let with_invoices = r.get("withInvoices") == Some(&json!(true));
     let posting = r
         .get("postingDate")
         .and_then(Value::as_str)
@@ -384,6 +388,7 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
     let mut skipped = 0;
     let mut booked = 0;
     let mut without_debtor = 0;
+    let mut missing_debtor = vec![];
     for (i, m) in memberships.iter().enumerate() {
         let mview = host.get(m)?;
         let Some(class) = first_end(&mview, "feeClass") else {
@@ -419,14 +424,22 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
         // the member is the debtor when their person object carries billing data
         let debtor = member.filter(|_| person.as_ref().is_some_and(|v| part(v, DEBTOR).is_some()));
         let (e, d, c) = (format!("e{i}"), format!("d{i}"), format!("c{i}"));
-        ops.push(json!({ "op": "create", "ref": e, "room": room, "types": { ENTRY: {
+        let mut entry = json!({
             "documentDate": posting, "postingDate": posting, "documentNumber": format!("FEE-{year}-{number}"),
             "text": format!("{label} {year} {number}"), "status": "draft",
-            "dueDate": posting, "serviceStart": format!("{year}-01-01"), "serviceEnd": format!("{year}-12-31") } } }));
+            "dueDate": posting, "serviceStart": format!("{year}-01-01"), "serviceEnd": format!("{year}-12-31") });
+        if with_invoices {
+            // accounting does not finalize it before whoever issues the invoice has set its number
+            entry["invoiceState"] = json!("pending");
+        }
+        ops.push(json!({ "op": "create", "ref": e, "room": room, "types": { ENTRY: entry } }));
         ops.push(json!({ "op": "link", "reference": "accounting:JournalEntry.fiscalYear", "from": e, "to": fiscal_year }));
         match &debtor {
             Some(debtor) => ops.push(json!({ "op": "link", "reference": "accounting:JournalEntry.debtor", "from": e, "to": debtor })),
-            None => without_debtor += 1,
+            None => {
+                without_debtor += 1;
+                missing_debtor.push((e.clone(), number));
+            }
         }
         for (line, side, account) in [(&d, "debit", &receivables), (&c, "credit", &fee.revenue)] {
             ops.push(json!({ "op": "create", "ref": line, "room": room, "types": { LINE: { "side": side, "amount": fee.amount } } }));
@@ -452,9 +465,15 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
     let entries: Vec<Value> = (0..memberships.len())
         .filter_map(|i| created.get(format!("e{i}")).cloned())
         .collect();
-    Ok(
-        json!({ "id": id, "done": done, "booked": booked, "skipped": skipped, "withoutDebtor": without_debtor, "entries": entries }),
-    )
+    let mut answer = json!({ "id": id, "done": done, "booked": booked, "skipped": skipped, "withoutDebtor": without_debtor, "entries": entries });
+    if with_invoices {
+        // no invoice without billing data: name whose is missing
+        answer["missingDebtor"] = missing_debtor
+            .iter()
+            .map(|(e, number)| json!({ "entry": created[e.as_str()], "memberNumber": number }))
+            .collect();
+    }
+    Ok(answer)
 }
 
 /// Operation `cancel` (`{"id"}` of a planned fee run): deletes the run in the caller's identity,
@@ -601,9 +620,10 @@ fn end_task(host: &dyn Host, id: &str, expect: Option<&Value>) -> Result<bool, S
         .iter()
         .map(|(reference, end)| json!({ "op": "unlink", "reference": reference, "id": id, "end": end }))
         .collect();
-    // a deadline is a facet that requires the task; a facet of another module that requires
-    // tasks:Task would block the detach as well (`type.precondition`), but only tasks:Deadline
-    // exists today
+    // a deadline is a facet that requires the task. The other facets of `tasks`, the marker
+    // tasks:Open and the record tasks:Escalation, go with the task: `tasks` detaches them itself in
+    // the same order, as its own account. A facet of another module that requires tasks:Task would
+    // block the detach (`type.precondition`); none exists today
     if carries(&view, DEADLINE) {
         ops.push(json!({ "op": "detach", "id": id, "type": DEADLINE }));
     }

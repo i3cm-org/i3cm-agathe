@@ -10,7 +10,7 @@ Activating needs the right to grant rights at the root room, and `members`, `acc
 must be active. It creates the room `agathe`, the module's profiles and its own account `system`,
 and puts the booking part `agathe:FeeClassPosting` on every existing fee class. This version needs
 kernel 0.13.0-alpha.2 or later (an older kernel refuses to install it), `members` 0.5.0,
-`accounting` 0.6.0 and `tasks` 0.8.0-alpha.1 or later.
+`accounting` 0.9.0 and `tasks` 0.8.0-alpha.1 or later.
 
 ## Profiles
 
@@ -81,7 +81,7 @@ accounts". The frame shows `setup` under **Administration** in the tree, to hold
 ## First steps
 
 1. In `accounting`: the chart of accounts has a receivables account (marked with `openItems` if open
-   items are wanted) and a revenue account for membership fees, and the year to be billed has an open
+   items are wanted; fees with invoices need it) and a revenue account for membership fees, and the year to be billed has an open
    fiscal year.
 2. Activate `agathe` and give the group "Treasurer" the profile `agathe:treasurer`. The head of
    accounting creates an accounting desk (`accounting:Desk`) for the treasurer.
@@ -93,8 +93,11 @@ accounts". The frame shows `setup` under **Administration** in the tree, to hold
    `agathe:treasurer`, due on the posting date. It names nobody: every holder of the profile sees it
    in the views "Open" and "By role" of `tasks`. Holders of `tasks:reader` or `tasks:worker` see it
    too.
+   If the members get invoices, set `withInvoices` on the run before booking it: its drafts then wait
+   for the invoice ([fees with invoices](../developer/operations.md#fees-with-invoices)).
 5. Book the run with the button "Book fee run"; the drafts appear at the treasurer's desk, and the
-   task ends. Check the drafts in accounting and finalize them. A treasurer with several desks
+   task ends. Check the drafts in accounting and finalize them; those of a run `withInvoices` are
+   finalized when their invoice is issued, not by hand. A treasurer with several desks
    passes `desk` to `run`.
 
 To make invoices for the fees, persons need the part `accounting:Debtor`, accounting needs an issuer,
