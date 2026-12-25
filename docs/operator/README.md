@@ -29,7 +29,7 @@ cargo build --release --target wasm32-wasip2 -p agathe-ops
 The build needs Rust with the target `wasm32-wasip2`. The repository's CI runs the shared push
 workflow of i3cm-org on every push (formatting, the type check, clippy, build and tests of `ops/`).
 The type check runs against the kernel at `kernel-ref` with the published packages of `members`
-0.5.1, `accounting` 0.6.1 and `tasks` 0.8.0-alpha.1 (`module-deps` in `.github/workflows/ci.yml`,
+0.5.1, `accounting` 0.7.0 and `tasks` 0.8.0-alpha.1 (`module-deps` in `.github/workflows/ci.yml`,
 each with its SHA-256).
 
 `ops/wit/module.wit` is a copy of the kernel's interface file at the kernel version named in its
