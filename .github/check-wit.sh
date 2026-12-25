@@ -23,9 +23,10 @@ min=$(sed -n 's/.*minKernel: *"\([^"]*\)".*/\1/p' i3cm/module.ts)
 [ "$(printf '%s\n' "$min" | grep -c .)" = 1 ] || fail "expected exactly one minKernel in i3cm/module.ts"
 ref=$(sed -n 's/^ *kernel-ref: *\([^ #]*\).*/\1/p' .github/workflows/ci.yml)
 [ "$(printf '%s\n' "$ref" | grep -c .)" = 1 ] || fail "expected exactly one kernel-ref in .github/workflows/ci.yml"
+case $min in *-*) pre=none ;; *) pre="v$min-" ;; esac
 case $ref in
-  "v$min" | "v$min"-*) ;;
-  *) fail "kernel-ref is '$ref' but minKernel is '$min' (expected kernel-ref v$min or a pre-release of it)" ;;
+  "v$min" | "$pre"*) ;;
+  *) fail "kernel-ref is '$ref' but minKernel is '$min' (expected kernel-ref v$min, or a pre-release of it where minKernel names none)" ;;
 esac
 
 [ -f "$upstream" ] || fail "no $upstream (kernel checkout missing)"

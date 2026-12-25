@@ -69,9 +69,7 @@ when `run` books or `cancel` deletes a run (both impersonate it in the same orde
 `agathe` it reads fee runs, reads, creates (attaches), writes and deletes (detaches) `tasks:Task`,
 and reads and deletes `tasks:Deadline`. Only this account writes the role of a task on a fee run;
 `tasks` refuses the role from anyone else. The module attaches and detaches the task only through
-this account; a holder of `tasks:worker` can still do so by hand. `tasks` plans to reserve attaching
-and detaching the task part of a module's object (0.7.0-alpha.12, not released yet): to that
-module's account and to whoever may write the whole object. The module's account passes either way.
+this account; `tasks` reserves both to it and to whoever may write the whole object.
 
 ## Signing
 
@@ -86,12 +84,12 @@ Requires `base`, `members`, `accounting` and `tasks`.
 
 - `members`: memberships, members and fee classes; `agathe:FeeClassPosting` is a part of
   every `members:FeeClass`.
-- `accounting`, from version 0.5.0: accounts, fiscal years, desks, journal entries and
+- `accounting`, from version 0.6.0: accounts, fiscal years, desks, journal entries and
   lines; the fee entries use its attributes `dueDate`, `serviceStart` and `serviceEnd`
   and its type `accounting:Debtor`.
-- `members`, from version 0.3.0.
-- `tasks`, from version 0.7.0-alpha.7: the reminder is the part type `tasks:Task` with a role,
-  attached to the fee run; from that version only the module's own account writes the role.
+- `members`, from version 0.5.0.
+- `tasks`, from version 0.8.0-alpha.1: the reminder is the part type `tasks:Task` with a role,
+  attached to the fee run; only the module's own account writes the role.
 
 ## Frozen entries
 
@@ -104,7 +102,7 @@ so freezing an entry does not touch it.
 Releases from 0.6.0 on are for kernel 0.13; the states for earlier kernels stay at the existing tags.
 
 **Planned:** classes for the states once the colour scheme names them; `@displays(tasks:Task)` with
-the action `run` on `agathe:FeeRun` once the kernel knows display kinds (kernel 0.13.0-alpha.2 does not).
+the action `run` on `agathe:FeeRun` once the kernel knows display kinds (0.13.0-alpha.2 does not).
 
 **Planned:** the module's own signature: the package signature stays, and the author keeps a signed list in
 addition (see [operator/README.md](operator/README.md#signing-and-trust)).

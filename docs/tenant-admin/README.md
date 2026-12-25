@@ -9,7 +9,8 @@ curl -X POST -H "Authorization: Bearer $TOKEN" $SERVER/v1/modules/agathe/activat
 Activating needs the right to grant rights at the root room, and `members`, `accounting` and `tasks`
 must be active. It creates the room `agathe`, the module's profiles and its own account `system`,
 and puts the booking part `agathe:FeeClassPosting` on every existing fee class. This version needs
-kernel 0.13.0-alpha.2 or later (an older kernel refuses to install it) and `tasks` 0.7.0-alpha.7 or later.
+kernel 0.13.0-alpha.2 or later (an older kernel refuses to install it), `members` 0.5.0,
+`accounting` 0.6.0 and `tasks` 0.8.0-alpha.1 or later.
 
 ## Profiles
 

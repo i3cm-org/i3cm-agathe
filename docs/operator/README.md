@@ -2,14 +2,12 @@
 
 ## Requirements
 
-- An i3cm instance with kernel 0.13.0-alpha.2 or later (`minKernel` in `i3cm/module.ts`; an older kernel
-  refuses to install the package, `module.kernel_too_old`) and the modules `members` (0.3.0 or
-  later), `accounting` (0.5.0 or later) and `tasks` (0.7.0-alpha.7 or later) installed; `base` is
-  always there. The kernel does not check the versions of required modules: install a `tasks`
-  that is recent enough first. `members` 0.3.1 or later and `accounting` 0.5.1 or later are
-  recommended: with them the registrar may rebuild the groups, a tax advisor's access to the chart
-  of accounts ends with the last mandate, and several departments, fiscal years or desks can be
-  created in one order.
+- An i3cm instance with kernel 0.13.0-alpha.2 or later (`minKernel` in `i3cm/module.ts`). Kernels
+  0.12.2 to 0.13.0-alpha.1 cannot read a pre-release there and refuse the package with
+  `module.bad_part`.
+- The modules `members` (0.5.0 or later), `accounting` (0.6.0 or later) and `tasks` (0.8.0-alpha.1
+  or later), the versions for kernel 0.13; `base` is always there. The kernel does not check the
+  versions of required modules: install recent enough ones first.
 - No settings, no secrets and no services of its own. The module's code runs inside the kernel as a
   WebAssembly component; its schedule runs daily in the kernel.
 
@@ -36,9 +34,9 @@ each with its SHA-256).
 
 `ops/wit/module.wit` is a copy of the kernel's interface file at the kernel version named in its
 first line (`i3cm:module@0.13.0`, kernel 0.13.0-alpha.2); it is not edited here. The module calls only
-`get`, `query`, `order`, `may` (for `write` only) and, from 0.5.1 on, `impersonate` (only in `run`
-and `cancel`, for the carrier `system`); nothing it uses changed meaning since the interfaces it was
-built against before (`i3cm:module@0.12.0`, `@0.11.0` and `@0.6.6`). The CI's lint step
+`get`, `query`, `order`, `may` (for `write` only) and `impersonate` (only in `run`, `cancel` and the
+two hooks, for the carrier `system`). It relies on kernel 0.13.0-alpha.2 for one thing: the
+`expectVersions` of an `order` inside the caller's transaction are checked at its end. The CI's lint step
 (`.github/check-wit.sh`) fails unless the workflow's `kernel-ref` is `v<minKernel>`, the kernel
 checkout is at that tag, the copy's header comment names that tag, and the copy from its `package`
 line on equals `wit/module.wit` of the kernel at that tag. When `minKernel` rises, update the copy,
@@ -114,15 +112,16 @@ room `agathe`.
 `tasks:Task` and `read` and `delete` on `tasks:Deadline` in the room `agathe`, `agathe:treasurer`
 loses `delete` on `tasks:Task` and its right on `tasks:Deadline`, and `run` ends the task as the
 module's account (`impersonates: ["system"]`), as does the new operation `cancel`. Works with
-`tasks` 0.7.0-alpha.7 and later. `tasks` plans to reserve attaching and detaching the task part of a
-module's object (0.7.0-alpha.12, not released yet): to that module's account and to whoever may
-write the whole object. The module's account passes either way.
+`tasks` 0.7.0-alpha.7 and later. From 0.7.0-alpha.12 on `tasks` reserves attaching and detaching the
+task part of a module's object to that module's account and to whoever may write the whole object;
+the module's account passes.
 
 **To 0.5.2:** no data change and no change of rights; a new hook refuses to
 delete booked fee runs or to set them back.
 
-**To 0.6.0:** kernel 0.13.0-alpha.2 or later first (0.13.0-alpha.1 refuses the package). No change of rights; `agathe:FeeRun` gets the attribute
-`bookedUpTo`, empty in every valid state. Programs that book large fee runs switch to
+**To 0.6.0:** kernel 0.13.0-alpha.2 or later first (0.13.0-alpha.1 refuses the package), then
+`members` 0.5.0, `accounting` 0.6.0 and `tasks` 0.8.0-alpha.1 or later. No change of rights;
+`agathe:FeeRun` gets the attribute `bookedUpTo`, empty in every valid state. Programs that book large fee runs switch to
 [portions](../developer/operations.md#large-runs); calls without `portion` work as before.
 
 When a tenant moves to kernel 0.12, the kernel does not carry over assignments of

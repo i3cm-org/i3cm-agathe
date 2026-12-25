@@ -38,10 +38,9 @@ in one order, at an accounting desk; with `"portion": true` it books the next pa
 - If the run carries a task (`tasks:Task`, attached by the [reminder](#reminder)), the task ends
   with the booking, in the same order. `run` declares `impersonates: ["system"]`: after the booking,
   in the caller's identity, it reads the run again as the module's account `agathe:system` and,
-  through that account, ends the task's links and detaches it. `tasks` plans to reserve attaching
-  and detaching the task part of a module's object (0.7.0-alpha.12, not released yet): to that
-  module's account and to whoever may write the whole object. The module's account passes either
-  way.
+  through that account, ends the task's links and detaches it. `tasks` reserves attaching and
+  detaching the task part of a module's object to that module's account and to whoever may write the
+  whole object.
 - The booking and the cleanup are one order: both handles write in the kernel's open order of the
   operation, and any failed call aborts the whole order, also what the other handle wrote. A run is
   never booked with its task left over, nor its task removed without the booking. The booking
@@ -192,12 +191,10 @@ that are `planned`, whose `reminderDate` is today or earlier and that are not fr
   nothing to `concerns` and sets no `recurrence` and no parent: the task is the fee run itself.
   Whoever holds `agathe:treasurer` reads and works on it.
 - Only the module's own account writes the role: on an object that carries a type of `agathe`,
-  `tasks` (0.7.0-alpha.7 or later) refuses a role written by anyone else (`tasks.role_reserved`).
-- A run that already carries `tasks:Task` gets nothing, whatever the task's status. From `tasks`
-  0.7.0-alpha.8 on, a task with a role cannot be set `done` or `cancelled`
-  (`tasks.status_reserved`): it ends only when the run is booked or cancelled (`run` and `cancel`
-  detach it as the module's account). With 0.7.0-alpha.7 a holder of the task's rights can still
-  close it; that does not book the run, and the reminder does not open it again. A fee run that is
+  `tasks` refuses a role written by anyone else (`tasks.role_reserved`).
+- A run that already carries `tasks:Task` gets nothing, whatever the task's status. A task with a role
+  cannot be set `done` or `cancelled` (`tasks.status_reserved`): it ends only when the run is booked
+  or cancelled (`run` and `cancel` detach it as the module's account). A fee run that is
   not to be booked is [cancelled](#cancelling-a-fee-run). A plain delete of a run that carries its
   task is refused for the treasurer: the kernel asks `delete` on every type an object carries, and
   `agathe:treasurer` has none on `tasks:Task`.

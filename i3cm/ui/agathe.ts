@@ -16,6 +16,12 @@ async function inBatches<T, R>(items: T[], f: (item: T) => Promise<R>, limit = 8
   return out;
 }
 
+/** Whether a failed request leaves open what became of it: no answer, or an error of the server or a gateway. */
+function noOutcome(e: unknown): boolean {
+  const status = (e as { status?: number }).status;
+  return !status || status >= 500;
+}
+
 /** Waits `ms` milliseconds. */
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -132,8 +138,8 @@ class Run extends I3cmElement {
     for (let i = 0; i < 150; i++) {
       const state = await this.api(`/v1/transactions/${tx}`)
         .then(async (r) => ((await r.json()) as { state: string }).state,
-          // no answer: ask again; an error answer: give up
-          (err) => ((err as { status?: number }).status ? "refused" : "unknown"));
+          // no answer, or an error of the server or a gateway: ask again; a refusal: give up
+          (err) => (noOutcome(err) ? "unknown" : "refused"));
       if (state !== "ending" && state !== "unknown") return state;
       await pause(2000);
     }
@@ -141,8 +147,9 @@ class Run extends I3cmElement {
   }
 
   /**
-   * Ends the transaction. When the answer is lost, its state tells whether it became valid. An end that
-   * ran into a lock (`order.retry`) leaves the transaction open and is tried again, five times in all.
+   * Ends the transaction. When the answer is lost, its state tells whether it became valid. When the
+   * transaction is still open then, or because the end ran into a lock (`order.retry`), it is ended
+   * again, five times in all; the kernel makes a transaction valid only once.
    */
   private async end(tx: string): Promise<void> {
     for (let attempt = 1; ; attempt++) {
@@ -150,9 +157,11 @@ class Run extends I3cmElement {
         await this.post(`/v1/transactions/${tx}/end`, {});
         return;
       } catch (e) {
+        const lost = noOutcome(e);
+        if (lost) await pause(2000); // the end may only be about to begin
         const state = await this.settled(tx);
         if (state === "committed") return;
-        const again = state === "open" && (e as { error_id?: string | null }).error_id === "order.retry";
+        const again = state === "open" && (lost || (e as { error_id?: string | null }).error_id === "order.retry");
         if (!again || attempt >= 5) throw e;
         await pause(attempt * 1000);
       }

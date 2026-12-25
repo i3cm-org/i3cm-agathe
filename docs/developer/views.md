@@ -66,7 +66,7 @@ classes for states once the kernel's colour scheme names them (it names none yet
 `planned` as in progress and `booked` as done, a fee class without a revenue account as a warning.
 
 Pages, default views, icons, icon weights and the colour start number need kernel 0.12.6 or later;
-the module as a whole needs kernel 0.13.0-alpha.2 (`minKernel` in `i3cm/module.ts`).
+the module as a whole needs kernel 0.13.0-alpha.2 or later (`minKernel` in `i3cm/module.ts`).
 
 ## The task of a fee run
 
@@ -76,5 +76,5 @@ the task part: holders of `agathe:treasurer`, and holders of `tasks:reader` or `
 rights act from the root room; the views by date show it by its `dueDate`. The module's own views
 show the fee run as before. **Planned:** once the kernel knows display kinds (`@displayKind`,
 `@displays`), `agathe:FeeRun` declares that it displays `tasks:Task` with the action `run` ("Book
-fee run"), so that the row of a fee run in the lists of tasks books it; kernel 0.13.0-alpha.2 does not know
-these declarations yet.
+fee run"), so that the row of a fee run in the lists of tasks books it; kernel 0.13.0-alpha.2 does not
+know these declarations yet.

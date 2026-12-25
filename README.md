@@ -57,13 +57,9 @@ memberships active in a year into draft journal entries. From its reminder date 
 run carries a task for the treasurer's role, which ends when the run is booked. The module is meant
 to be signed with a key of its own, to show that anyone can build and sign their own module.
 
-It requires `base`, `members` (0.3.0 or later), `accounting` (0.5.0 or later) and `tasks`
-(0.7.0-alpha.7 or later), and changes none of them. `members` 0.3.1 or later and `accounting` 0.5.1
-or later are recommended: with them the registrar may rebuild the groups, a tax advisor's access to
-the chart of accounts ends with the last mandate, and several departments, fiscal years or desks can
-be created in one order. The module itself needs kernel 0.13.0-alpha.2 or later (`minKernel`), which has
-assignments as objects (`base:Assignment`), placement rules, `assign` on profiles, rights without a
-room, pages, default views and icons. This repository holds the declarative part (types, views,
+It requires `base`, `members` (0.5.0 or later), `accounting` (0.6.0 or later) and `tasks`
+(0.8.0-alpha.1 or later), and changes none of them. The module itself needs kernel 0.13.0-alpha.2 or
+later (`minKernel`). This repository holds the declarative part (types, views,
 texts) and the code (`ops/`, a WebAssembly component).
 
 ## Fee runs at a desk
@@ -105,8 +101,10 @@ a revenue account waits for classes for states: the kernel's colour scheme names
 - **Fee runs stay in the room `agathe`:** creating or changing one the module's account cannot read is
   refused (`agathe.not_checkable`).
 - **New attribute** `bookedUpTo` of `agathe:FeeRun`, empty in every valid state; no data change.
-- **Kernel 0.13** (`minKernel` 0.13.0-alpha.2): module operations within a transaction, hooks of the phase
-  `transaction`.
+- **Kernel 0.13** (`minKernel` 0.13.0-alpha.2): module operations within a transaction, whose
+  expected versions are checked at its end, and hooks of the phase `transaction`. With it come the
+  versions of the required modules for kernel 0.13: `members` 0.5.0, `accounting` 0.6.0 and `tasks`
+  0.8.0-alpha.1 or later.
 
 ## Changes in 0.5.2
 
@@ -121,10 +119,9 @@ still does not check whether another run exists for the same year ([decision
 - **The module's account ends the task.** `run` still books in the caller's identity, and then, in
   the same order, ends the task of the run as the module's account `agathe:system` (`impersonates:
   ["system"]`): it ends the task's links, detaches a deadline put on it and detaches the task. The
-  booking and the end of the task stay all or nothing. `tasks` plans to reserve attaching and
-  detaching the task part of a module's object (0.7.0-alpha.12, not released yet): to that module's
-  account and to whoever may write the whole object. The module's account passes either way, and
-  what the caller reads of the task no longer matters ([decision
+  booking and the end of the task stay all or nothing. From 0.7.0-alpha.12 on `tasks` reserves
+  attaching and detaching the task part of a module's object to that module's account and to whoever
+  may write the whole object. The module's account passes, and what the caller reads of the task no longer matters ([decision
   0012](docs/decisions/0012-the-modules-account-ends-the-task.md)).
 - **Rights.** `agathe:system` gets `delete` on `tasks:Task` and `read` and `delete` on
   `tasks:Deadline` in the room `agathe`. `agathe:treasurer` keeps `read` and `write` on `tasks:Task`
