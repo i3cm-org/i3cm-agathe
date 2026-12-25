@@ -22,6 +22,9 @@ function noOutcome(e: unknown): boolean {
   return !status || status >= 500;
 }
 
+/** The end of a booking whose outcome could not be learned: it may be valid or not. */
+class Unclear extends Error {}
+
 /** Waits `ms` milliseconds. */
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -134,36 +137,41 @@ class Run extends I3cmElement {
   }
 
   /**
-   * The state of the transaction once its end is over; asks again while it is ending or no answer
-   * comes, but not past the time `until`.
+   * The state of the transaction once its end is over: asks again for up to ten minutes while it is
+   * ending ("ending" if it still is) or while no answer comes ("unknown"); "refused" if the caller may
+   * not ask (any more), for example because the session is over.
    */
-  private async settled(tx: string, until: number): Promise<string> {
-    while (Date.now() < until) {
+  private async settled(tx: string): Promise<string> {
+    const until = performance.now() + 10 * 60_000;
+    for (;;) {
       const state = await this.api(`/v1/transactions/${tx}`)
         .then(async (r) => ((await r.json()) as { state: string }).state,
           // no answer, or an error of the server or a gateway: ask again; a refusal: give up
           (err) => (noOutcome(err) ? "unknown" : "refused"));
-      if (state !== "ending" && state !== "unknown") return state;
+      if ((state !== "ending" && state !== "unknown") || performance.now() >= until) return state;
       await pause(2000);
     }
-    return "unknown";
   }
 
   /**
    * Ends the transaction. When the answer is lost, its state tells whether it became valid. When the
    * transaction is still open then, or because the end ran into a lock (`order.retry`), it is ended
-   * again, five times in all; the kernel makes a transaction valid only once.
+   * again, five times in all; the kernel makes a transaction valid only once. Throws `Unclear` when it
+   * cannot learn whether the transaction became valid.
    */
-  private async end(tx: string, until: number): Promise<void> {
+  private async end(tx: string): Promise<void> {
+    let anyLost = false;
     for (let attempt = 1; ; attempt++) {
       try {
         await this.post(`/v1/transactions/${tx}/end`, {});
         return;
       } catch (e) {
         const lost = noOutcome(e);
+        anyLost ||= lost;
         if (lost) await pause(2000); // the end may only be about to begin
-        const state = await this.settled(tx, until);
+        const state = await this.settled(tx);
         if (state === "committed") return;
+        if (state === "ending" || (anyLost && (state === "unknown" || state === "refused"))) throw new Unclear();
         const again = state === "open" && (lost || (e as { error_id?: string | null }).error_id === "order.retry");
         if (!again || attempt >= 5) throw e;
         await pause(attempt * 1000);
@@ -180,7 +188,6 @@ class Run extends I3cmElement {
     addEventListener("pagehide", leave);
     try {
       tx = encodeURIComponent((await this.post<{ id: string }>("/v1/transactions", {})).id);
-      const until = Date.now() + 16 * 60_000; // a minute past the deadline of the transaction
       const sum = { booked: 0, skipped: 0, withoutDebtor: 0 };
       for (let done = false; !done;) {
         const p = await this.post<Portion>(`/v1/modules/agathe/ops/run?transaction=${tx}`, { id, portion: true });
@@ -191,14 +198,16 @@ class Run extends I3cmElement {
         this.set(id, "running", this.t("agathe-run-progress", { count: sum.booked }));
       }
       this.set(id, "running", this.t("agathe-run-ending", { count: sum.booked }));
-      await this.end(tx, until);
+      await this.end(tx);
       tx = "";
       this.set(id, "done", this.t("agathe-run-done", sum));
       // the element that began the booking may have been replaced meanwhile
       [...shown].find((run) => run.isConnected && run.context?.id === id)?.changed();
     } catch (e) {
-      if (tx) await rollback();
-      this.set(id, "failed", errorText(e));
+      // an end that may have succeeded is neither rolled back nor called failed
+      const unclear = e instanceof Unclear;
+      if (tx && !unclear) await rollback();
+      this.set(id, "failed", unclear ? this.t("agathe-run-unclear") : errorText(e));
     } finally {
       removeEventListener("pagehide", leave);
     }

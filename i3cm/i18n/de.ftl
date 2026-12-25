@@ -30,6 +30,7 @@ agathe-run-action = Beitragslauf buchen
 agathe-run-progress = Wird gebucht … bisher { $count } Buchungssätze
 agathe-run-ending = { $count } Buchungssätze werden gültig …
 agathe-run-done = { $booked } Buchungssätze gebucht, { $skipped } Mitgliedschaften ohne Beitrag, { $withoutDebtor } Buchungssätze ohne Rechnungsdaten.
+agathe-run-unclear = Es ist nicht bekannt, ob der Beitragslauf gebucht wurde. Bitte die Seite in einigen Minuten neu laden und den Status prüfen, bevor er noch einmal gebucht wird.
 
 agathe-unassigned--label-_name = Beitragsklassen ohne Erlöskonto
 agathe-unassigned--label-name = Name

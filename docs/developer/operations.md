@@ -96,8 +96,12 @@ of the caller:
   existed when it began.
 - Until the transaction ends, others cannot change the fee run (`lock.held`), nor delete the accounts,
   members and the fiscal year its entries point to. A transaction nobody ends is rolled back at its
-  deadline, after 15 minutes unless `ttl` says otherwise. The button sets no `ttl`. On a shared test machine a
-  run of 320 memberships took 22 to 27 seconds for its seven portions and 17 to 19 seconds for the end.
+  deadline, after 15 minutes unless `ttl` says otherwise. The button sets no `ttl`. On a
+  shared test machine with kernel 0.13.0-alpha.3 a run of 320 memberships took 22 to 27 seconds for
+  its seven portions and 17 to 19 seconds for the end.
+- An `end` whose answer is lost may still succeed. Ask `GET /v1/transactions/<id>` until its `state` is no longer
+  `ending`. The button asks for up to ten minutes; if it cannot learn the outcome, it says so and rolls
+  nothing back.
 - An error of a call throws the whole transaction away, except the temporary conflicts (`lock.held`,
   `order.retry`, `tenant.busy`), after which the same call can be made again.
 
