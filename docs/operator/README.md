@@ -7,7 +7,7 @@
   `module.bad_part`.
 - The modules `members` (0.5.0 or later), `accounting` (0.6.0 or later) and `tasks` (0.8.0-alpha.1
   or later), the versions for kernel 0.13; `base` is always there. The kernel does not check the
-  versions of required modules: install recent enough ones first. `accounting` 0.10.0 itself needs
+  versions of required modules: install recent enough ones first. `accounting` 0.10.0 and later need
   kernel 0.13.0-alpha.3: update the kernel before installing it, an older kernel does not start with it.
 - No settings, no secrets and no services of its own. The module's code runs inside the kernel as a
   WebAssembly component; its schedule runs daily in the kernel.
@@ -30,7 +30,7 @@ cargo build --release --target wasm32-wasip2 -p agathe-ops
 The build needs Rust with the target `wasm32-wasip2`. The repository's CI runs the shared push
 workflow of i3cm-org on every push (formatting, the type check, clippy, build and tests of `ops/`).
 The type check runs against the kernel at `kernel-ref` with the published packages of `members`
-0.5.1, `accounting` 0.10.0 and `tasks` 0.8.0-alpha.1 (`module-deps` in `.github/workflows/ci.yml`,
+0.5.1, `accounting` 0.11.0 and `tasks` 0.8.0-alpha.1 (`module-deps` in `.github/workflows/ci.yml`,
 each with its SHA-256).
 
 `ops/wit/module.wit` is a copy of the kernel's interface file at the kernel version named in its
