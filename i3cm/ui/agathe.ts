@@ -133,9 +133,12 @@ class Run extends I3cmElement {
     return (await response.json()) as T;
   }
 
-  /** The state of the transaction once its end is over; asks again while it is ending or no answer comes. */
-  private async settled(tx: string): Promise<string> {
-    for (let i = 0; i < 150; i++) {
+  /**
+   * The state of the transaction once its end is over; asks again while it is ending or no answer
+   * comes, but not past the time `until`.
+   */
+  private async settled(tx: string, until: number): Promise<string> {
+    while (Date.now() < until) {
       const state = await this.api(`/v1/transactions/${tx}`)
         .then(async (r) => ((await r.json()) as { state: string }).state,
           // no answer, or an error of the server or a gateway: ask again; a refusal: give up
@@ -151,7 +154,7 @@ class Run extends I3cmElement {
    * transaction is still open then, or because the end ran into a lock (`order.retry`), it is ended
    * again, five times in all; the kernel makes a transaction valid only once.
    */
-  private async end(tx: string): Promise<void> {
+  private async end(tx: string, until: number): Promise<void> {
     for (let attempt = 1; ; attempt++) {
       try {
         await this.post(`/v1/transactions/${tx}/end`, {});
@@ -159,7 +162,7 @@ class Run extends I3cmElement {
       } catch (e) {
         const lost = noOutcome(e);
         if (lost) await pause(2000); // the end may only be about to begin
-        const state = await this.settled(tx);
+        const state = await this.settled(tx, until);
         if (state === "committed") return;
         const again = state === "open" && (lost || (e as { error_id?: string | null }).error_id === "order.retry");
         if (!again || attempt >= 5) throw e;
@@ -177,6 +180,7 @@ class Run extends I3cmElement {
     addEventListener("pagehide", leave);
     try {
       tx = encodeURIComponent((await this.post<{ id: string }>("/v1/transactions", {})).id);
+      const until = Date.now() + 16 * 60_000; // a minute past the deadline of the transaction
       const sum = { booked: 0, skipped: 0, withoutDebtor: 0 };
       for (let done = false; !done;) {
         const p = await this.post<Portion>(`/v1/modules/agathe/ops/run?transaction=${tx}`, { id, portion: true });
@@ -187,7 +191,7 @@ class Run extends I3cmElement {
         this.set(id, "running", this.t("agathe-run-progress", { count: sum.booked }));
       }
       this.set(id, "running", this.t("agathe-run-ending", { count: sum.booked }));
-      await this.end(tx);
+      await this.end(tx, until);
       tx = "";
       this.set(id, "done", this.t("agathe-run-done", sum));
       // the element that began the booking may have been replaced meanwhile

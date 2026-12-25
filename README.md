@@ -121,7 +121,8 @@ still does not check whether another run exists for the same year ([decision
   ["system"]`): it ends the task's links, detaches a deadline put on it and detaches the task. The
   booking and the end of the task stay all or nothing. From 0.7.0-alpha.12 on `tasks` reserves
   attaching and detaching the task part of a module's object to that module's account and to whoever
-  may write the whole object. The module's account passes, and what the caller reads of the task no longer matters ([decision
+  may write the whole object. The module's account passes, and what the caller reads of the task no
+  longer matters ([decision
   0012](docs/decisions/0012-the-modules-account-ends-the-task.md)).
 - **Rights.** `agathe:system` gets `delete` on `tasks:Task` and `read` and `delete` on
   `tasks:Deadline` in the room `agathe`. `agathe:treasurer` keeps `read` and `write` on `tasks:Task`
