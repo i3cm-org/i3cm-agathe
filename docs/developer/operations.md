@@ -214,8 +214,11 @@ deletes the draft need not see the run. The run stays `booked` and does not book
 
 A clone of a fee run takes over the year, posting and reminder date, receivables account, `bookingText` and
 `withInvoices`; not the status, `bookedUpTo` and the entries. The hook `planClone` sets it to `planned` as
-the module's account, whatever the status of its source. Change the year and the dates, in the same order or
-later.
+the module's account, whatever the status of its source. Change the year and the dates, in the `types` of the
+clone or later.
+
+The source stays while the clone links to it: `cancel` and a delete of a cloned planned run answer 409
+`object.referenced` with the clone in `blockers` (field `clonedFrom`). Unlink `clonedFrom` at the clone first.
 
 Decision: [0016](../decisions/0016-deleted-drafts-and-cloned-runs.md).
 

@@ -19,19 +19,24 @@ fee run would say `booked` and share the entries of its source.
    charged; the run is not booked again for it.
 3. A clone takes over the year, the dates, the account, the text and `withInvoices`, but not `status`,
    `bookedUpTo` and `entries` (`@noClone`). A hook sets the clone to `planned`.
+4. A clone keeps its source: the kernel links it to the source (`clonedFrom`), and a planned run that was cloned
+   is deleted or cancelled only after that link was ended at the clone (`unlink`). The module does not end it
+   by itself.
 
 ## Alternatives considered
 
 - **Drafts of a run cannot be deleted:** correcting a single fee would need the fee run's right, and
   `accounting` would refuse something its own documentation allows.
 - **Fee runs cannot be cloned:** a clone of last year's run is the obvious start for the next one.
+- **`cancel` ends `clonedFrom`:** the kernel protects the source on purpose; the module would switch that off
+  without anyone noticing.
 
 ## Consequences
 
 - Finalized entries are not deleted; `accounting` refuses that as before.
 - The receivables account of a fee run and the revenue account of a fee class stay as long as they are used.
-- A clone of a fee class has no revenue account: its booking part is the treasurer's, and whoever clones the class
-  may not write it. The view "Fee classes without revenue account" lists it.
+- A clone of a fee class has no revenue account when whoever clones the class may not read the booking part, as
+  the registrar; an administrator's clone keeps it. The view "Fee classes without revenue account" lists it.
 - A fee run is cloned within the room `agathe`; elsewhere it is refused like any other run there
   (`agathe.not_checkable`).
 - The year of a clone is that of its source until it is changed; the module does not check for a second run
