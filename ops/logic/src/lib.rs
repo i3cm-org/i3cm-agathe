@@ -29,7 +29,7 @@ pub const ROLE: &str = "agathe:treasurer";
 
 /// Most memberships one call of `run` books when it books a run in portions.
 /// Well below what one call manages within the kernel's 10 seconds.
-pub const PORTION: usize = 50;
+pub const PORTION: usize = 25;
 
 /// `origin` of the separate reminder tasks that versions before 0.5.0 created; `remind` cancels
 /// those still open.

@@ -16,7 +16,8 @@ export const feeRuns = aspect("feeRuns", {
         withInvoices: "withInvoices", entryCount: "entries.count()" },
       tabs: {
         receivablesAccount: { path: "receivablesAccount" },
-        entries: { path: "entries", columns: { documentNumber: "documentNumber", status: "status", invoiceState: "invoiceState" } },
+        entries: { path: "entries", columns: { documentNumber: "documentNumber", status: "status", invoiceState: "invoiceState",
+          debtorCount: "debtor.count()" } },
       },
     },
   },

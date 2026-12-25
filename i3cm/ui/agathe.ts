@@ -207,7 +207,7 @@ class Run extends I3cmElement {
       await this.end(tx);
       tx = "";
       const numbers = missing.slice(0, 20).join(", ") + (missing.length > 20 ? ", …" : "");
-      this.set(id, "done", [this.t("agathe-run-done", sum), ...(numbers ? [this.t("agathe-run-no-invoice", { numbers })] : [])].join(" "));
+      this.set(id, "done", [this.t("agathe-run-done", sum), ...(numbers ? [this.t("agathe-run-no-invoice", { count: missing.length, numbers })] : [])].join(" "));
       // the element that began the booking may have been replaced meanwhile
       [...shown].find((run) => run.isConnected && run.context?.id === id)?.changed();
     } catch (e) {

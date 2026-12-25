@@ -998,6 +998,11 @@ fn a_run_with_invoices_marks_its_drafts_and_names_missing_billing_data() {
         .filter_map(|o| o["types"].get(ENTRY))
         .map(|e| &e["invoiceState"])
         .collect();
+    assert!(
+        ops.iter()
+            .any(|o| o["reference"] == "accounting:JournalEntry.debtor" && o["from"] == "e0"),
+        "billing data are linked as without invoices"
+    );
     // also the one without billing data: no fee is finalized without its invoice unnoticed
     assert_eq!(states, ["pending", "pending"]);
 }
@@ -1024,7 +1029,12 @@ fn portions_with_invoices_name_missing_billing_data_per_call() {
     let mut f = big_club(PORTION + 2);
     f.objects.get_mut().get_mut("run").unwrap()["parts"][0]["attributes"]["withInvoices"] =
         json!(true);
-    let named = |v: &Value| v["missingDebtor"].as_array().unwrap().len();
+    let named = |v: &Value| {
+        let missing = v["missingDebtor"].as_array().unwrap();
+        let booked = v["entries"].as_array().unwrap();
+        assert!(missing.iter().all(|m| booked.contains(&m["entry"])));
+        missing.len()
+    };
     let first = run(&f, &json!({ "id": "run", "portion": true })).unwrap();
     let last = run(&f, &json!({ "id": "run", "portion": true })).unwrap();
     assert_eq!((named(&first), named(&last)), (PORTION, 2));

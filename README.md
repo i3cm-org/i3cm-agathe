@@ -97,6 +97,8 @@ a revenue account waits for classes for states: the kernel's colour scheme names
   `run` names the entries of members without billing data (`missingDebtor`). Off if empty: runs work as
   before ([operations](docs/developer/operations.md#fees-with-invoices), [decision
   0015](docs/decisions/0015-fees-with-invoices.md)).
+- **Smaller portions:** a call with `portion` books 25 memberships instead of 50, which leaves room on a
+  busy server. Callers go on until `done`, as before.
 - **`accounting` 0.9.0 or later** is required.
 
 ## Changes in 0.6.0

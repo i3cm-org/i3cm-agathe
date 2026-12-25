@@ -31,7 +31,8 @@ export class FeeRun {
   bookingText?: string;
   /**
    * The fees are invoiced: `run` marks its drafts as waiting for their invoice, and `accounting`
-   * does not finalize them before. Any module that issues invoices for waiting entries writes it.
+   * does not finalize them before. Any module that issues invoices for waiting entries can take
+   * them over.
    */
   withInvoices?: boolean;
   /**

@@ -59,7 +59,7 @@ in one order, at an accounting desk; with `"portion": true` it books the next pa
   another room, the booking fails; from `tasks` 0.7.0-alpha.10 on this cannot
   arise, since a task with a role is neither a series nor an occurrence. The marker `tasks:Open`
   and the record `tasks:Escalation` go with the task: `tasks` detaches them itself in the same order,
-  so `agathe:system` needs no rights on them. A facet of another module that requires `tasks:Task`
+  so `agathe:system` needs no rights on them as long as the account of `tasks` reads the run. A facet of another module that requires `tasks:Task`
   would block the detach (`type.precondition`); none exists today.
 - What the caller may read of the task does not matter: the module's account reads the run itself.
 
@@ -82,12 +82,16 @@ not need such a module and names none.
   finalize it until the invoice is issued; whoever issues it sets number, date and due date, marks it
   `issued` and finalizes it. `FEE-<year>-<member number>` is the document number until then.
 - The entry has what an invoice needs from the run: the text, the service period of the year, one debit
-  line on the receivables account, one credit line on the revenue account of the fee class. It
-  gives no VAT of its own, so the category and rate of the revenue account hold.
-- The receivables account has to be marked for open items (`openItems`), and the member needs
-  `accounting:Debtor` with name and address. Entries of members without `accounting:Debtor` are booked and
-  marked too, and named in `missingDebtor`: add the billing data, link the entry's `debtor`, and the
-  invoice can be issued. To book such a fee without an invoice, clear `invoiceState` of the draft.
+  line on the receivables account, one credit line on the revenue account of the fee class.
+- It has no VAT line: the fee is booked as it is. The revenue account (`kind: revenue`) therefore needs a
+  VAT category without an amount of tax, with its `exemptionReason` where the category asks for one. Fees
+  with VAT are not supported; the invoicing module leaves such an entry out.
+- The receivables account has to be marked for open items (`openItems`), and `accounting` needs a complete
+  issuer. The member needs `accounting:Debtor` with name, street, postcode and city, and an e-mail address
+  if invoices go out by mail.
+- Entries of members without `accounting:Debtor` are booked and marked too, and named in `missingDebtor`:
+  add the billing data, set the person as the entry's `debtor`, and the invoice can be issued.
+  `missingDebtor` says nothing about incomplete billing data; the invoicing module names what is missing. To book such a fee without an invoice, clear `invoiceState` of the draft.
 - The flag counts when the run is booked; changing it later changes no entry.
 
 Decision: [0015](../decisions/0015-fees-with-invoices.md).
@@ -100,7 +104,7 @@ of the caller:
 
 1. `POST /v1/transactions` with `{}`; it answers the `id` of the transaction.
 2. `POST /v1/modules/agathe/ops/run?transaction=<id>` with `{ "id": "<fee run>", "portion": true }`, and
-   `desk` where needed, again and again until the answer has `"done": true`. Each call books the next 50
+   `desk` where needed, again and again until the answer has `"done": true`. Each call books the next 25
    memberships; the counts and `entries` are those of the call.
 3. `POST /v1/transactions/<id>/end` with `{}`: only now everything becomes valid, at once, and the checks of
    `accounting` run. An end refused with `order.retry` ran into a lock and leaves the transaction open:
