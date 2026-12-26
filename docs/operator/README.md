@@ -30,14 +30,14 @@ cargo build --release --target wasm32-wasip2 -p agathe-ops
 The build needs Rust with the target `wasm32-wasip2`. The repository's CI runs the shared push
 workflow of i3cm-org on every push (formatting, the type check, clippy, build and tests of `ops/`).
 The type check runs against the kernel at `kernel-ref` with the published packages of `members`
-0.5.1, `accounting` 0.12.0 and `tasks` 0.8.0-alpha.2 (`module-deps` in `.github/workflows/ci.yml`,
+0.6.0, `accounting` 0.12.0 and `tasks` 0.8.0-alpha.3 (`module-deps` in `.github/workflows/ci.yml`,
 each with its SHA-256).
 
 `ops/wit/module.wit` is a copy of the kernel's interface file at the kernel version named in its
-first line (`i3cm:module@0.13.0`, kernel 0.13.0-alpha.2); it is not edited here. The module calls only
+first line (`i3cm:module@0.13.0`, kernel 0.13.0-beta.1); it is not edited here. The module calls only
 `get`, `query`, `order`, `may` (for `write` only), `blockers` and `impersonate` (only in `run`, `cancel` and the
-hooks, for the carrier `system`). It relies on kernel 0.13.0-alpha.2 for one thing: the
-`expectVersions` of an `order` inside the caller's transaction are checked at its end. The CI's lint step
+hooks, for the carrier `system`). It relies on the kernel for `blockers` and for the check of
+`expectVersions` of an `order` at the end of the caller's transaction. The CI's lint step
 (`.github/check-wit.sh`) fails unless the workflow's `kernel-ref` is `v<minKernel>`, the kernel
 checkout is at that tag, the copy's header comment names that tag, and the copy from its `package`
 line on equals `wit/module.wit` of the kernel at that tag. When `minKernel` rises, update the copy,

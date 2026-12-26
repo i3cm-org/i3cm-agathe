@@ -282,6 +282,6 @@ Errors of the module carry `error_id`, `description`, `hint`, `params` and an HT
 
 Once the kernel knows display kinds (`@displayKind`, `@displays`), `agathe:FeeRun` declares that it
 displays `tasks:Task` with the action `run`, so that a fee run in the lists of tasks is booked from
-its row. Kernel 0.13.0-alpha.2 does not know these declarations.
+its row. Kernel 0.13.0-beta.1 does not know these declarations.
 
 The cancelling of old reminder tasks is to go once no tenant can hold one any more.

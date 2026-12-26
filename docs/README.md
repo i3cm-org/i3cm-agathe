@@ -6,8 +6,8 @@ run turns the memberships active in a year into draft journal entries, and a dai
 task for the treasurer's role on each fee run that is due for booking. It shows how a tenant's own
 module builds on modules of others without changing them.
 
-This documentation describes version 0.7.0. It requires `members` 0.5.0 or later, `accounting`
-0.9.0 or later and `tasks` 0.8.0-alpha.1 or later, and kernel 0.13.0-alpha.2 or later
+This documentation describes version 0.8.0. It requires `members` 0.6.0 or later, `accounting`
+0.9.0 or later and `tasks` 0.8.0-alpha.1 or later, and kernel 0.13.0-beta.1 or later
 (`minKernel`); an older kernel refuses to install the package. What is not built yet is marked **Planned**.
 
 | You want to | Read |
