@@ -21,8 +21,8 @@ jobs:
       rust-toolchain: stable
       lint-command: sh .github/check-wit.sh   # ops/wit is the WIT of kernel-ref, which is v<minKernel>
       typecat: true
-      module-deps: |                     # members 0.5.1, accounting 0.12.0, tasks 0.8.0-alpha.3
-        https://github.com/i3cm-org/i3cm-members/releases/download/v0.5.1/members-0.5.1.tar.gz c261f16724e3232713b71e9eff952c789a3a9755d9def7e6ea8ccc6cd07cedcb
+      module-deps: |                     # members 0.6.0, accounting 0.12.0, tasks 0.8.0-alpha.3
+        https://github.com/i3cm-org/i3cm-members/releases/download/v0.6.0/members-0.6.0.tar.gz 26669a2a8bc43a24af1c531b3e0b428010b655840d5b1af49110cc9cfb57b7d5
         https://github.com/i3cm-org/i3cm-accounting/releases/download/v0.12.0/accounting-0.12.0.tar.gz c6ca4562b2c67b58263606032d4c6de460996d16ca3e459633f5979b5de4f34e
         https://github.com/i3cm-org/i3cm-tasks/releases/download/v0.8.0-alpha.3/tasks-0.8.0-alpha.3.tar.gz 8ac35ffa7008070bb9ebfa6971aa59b7c1b97349b4658a9541a7354fbafe025e
       kernel-ref: v0.13.0-beta.1
