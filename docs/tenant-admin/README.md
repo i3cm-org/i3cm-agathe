@@ -22,22 +22,20 @@ kernel 0.13.0-beta.1 or later (an older kernel refuses to install it), `members`
   refuses with `agathe.no_desk`. The treasurer is also the responsible role of a due fee run: the
   profile reads and writes `tasks:Task` in the room `agathe`, so its holders see the task of a fee
   run in the views of `tasks` ("Open", "By role") and work on it. Booking or cancelling the run ends
-  the task, through the module's account. A planned fee run is deleted with
-  the operation `cancel`, which ends its task first.
+  the task, through the module's account. A planned fee run is deleted like
+  any object, its task with it, or with the operation `cancel`.
 - `agathe:system` is only for the module's own account. In the room `agathe` it reads and writes fee
   runs (it takes deleted drafts out of them and sets clones to planned), reads, creates, writes and deletes `tasks:Task`, and reads and deletes `tasks:Deadline`: it
   attaches the task to due fee runs, ends it when `run` books or `cancel` deletes the run, and
   cancels the reminder tasks of versions before 0.5.0.
 
-A fee run that is not to be booked is cancelled with the operation `cancel`, which has no button
-yet:
+A planned fee run that is not to be booked is deleted, also when it carries its task. The operation `cancel` does
+the same and refuses a run changed meanwhile:
 
 ```sh
 curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"id": "<fee run>"}' $SERVER/v1/modules/agathe/ops/cancel
 ```
-
-A planned run that carries no task can also be deleted directly.
 
 The module has one account of its own, `system`, with the profile `agathe:system`. It runs the
 reminder schedule and ends the task of a fee run when the run is booked or cancelled.

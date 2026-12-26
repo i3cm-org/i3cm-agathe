@@ -245,9 +245,8 @@ that are `planned`, whose `reminderDate` is today or earlier and that are not fr
 - A run that already carries `tasks:Task` gets nothing, whatever the task's status. A task with a role
   cannot be set `done` or `cancelled` (`tasks.status_reserved`): it ends only when the run is booked
   or cancelled (`run` and `cancel` detach it as the module's account). A fee run that is
-  not to be booked is [cancelled](#cancelling-a-fee-run). A plain delete of a run that carries its
-  task is refused for the treasurer: the kernel asks `delete` on every type an object carries, and
-  `agathe:treasurer` has none on `tasks:Task`.
+  not to be booked is [cancelled](#cancelling-a-fee-run). A plain delete works
+  as well: the kernel asks `delete` on the type the run was created with, not on the task attached later.
 
 One run of the schedule attaches the task to at most 100 fee runs, looking at up to 10,000 due fee
 runs (those that carry a task included); the rest follows the next day. The order expects the

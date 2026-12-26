@@ -482,8 +482,7 @@ pub fn run(host: &dyn Host, params: &Value) -> Result<Value, String> {
 
 /// Operation `cancel` (`{"id"}` of a planned fee run): deletes the run in the caller's identity,
 /// which needs `delete` on `agathe:FeeRun`. A task attached by `remind` is ended first, by the
-/// module's account in the same order (see `end_task`): a plain delete would need `delete` on every
-/// type the run carries. A booked run is not cancelled.
+/// module's account in the same order (see `end_task`). A booked run is not cancelled.
 pub fn cancel(host: &dyn Host, params: &Value) -> Result<Value, String> {
     let Some(id) = param(params, "id") else {
         return Err(error(

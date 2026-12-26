@@ -94,6 +94,8 @@ a revenue account waits for classes for states: the kernel's colour scheme names
 
 - **Deleting a draft of a fee run** works on a kernel that protects references: the module takes the entry out
   of the run, which stays booked ([operations](docs/developer/operations.md#deleting-a-draft-of-a-fee-run)).
+- **Deleting a planned fee run that carries its task** works directly, no longer only through `cancel`: the kernel asks
+  `delete` on the type the run was created with.
 - **Cloning a fee run** gives a planned run without entries, whatever the source had booked
   ([decision 0016](docs/decisions/0016-deleted-drafts-and-cloned-runs.md)).
 - **Kernel 0.13.0-beta.1 or later** (`minKernel`) and `members` 0.6.0. `agathe:system` gets `write` on
